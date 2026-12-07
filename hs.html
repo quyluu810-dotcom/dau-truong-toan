@@ -276,6 +276,7 @@ function runTimer(s) {
   const tick = () => { const left = s.end ? Math.max(0, s.end - (Date.now() + offset)) : (s.left || 0); $('#qLeft').textContent = Math.ceil(left / 1000) + ' giây'; $('#qBar').style.width = Math.min(100, left / (s.dur || 30000) * 100) + '%'; };
   tick(); if (s.end) timerT = setInterval(tick, 200);
 }
+window.addEventListener('hashchange', () => location.reload());
 if (me.code && code && me.code === code && me.name) { $('#bJoin').click(); }
 }
 </script>
