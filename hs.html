@@ -49,6 +49,36 @@ label.f{display:grid;gap:6px;margin-bottom:14px;font-weight:600}
 .o.sel{outline:4px solid var(--gold);outline-offset:3px}.opts.locked .o:not(.sel){opacity:.35}
 .res{font-size:64px;font-weight:800;line-height:1;margin-top:4vh}.res.ok{color:#3ddc84}.res.no{color:#ff7a6b}
 .pts{font-size:28px;font-weight:800;color:var(--gold);margin:8px 0}
+.tiny{font-size:13px}
+.inp.sm{min-height:46px;font-size:17px;font-weight:600;margin-bottom:8px}
+.roster{display:grid;gap:6px;max-height:42vh;overflow:auto;margin-bottom:16px;padding:2px}
+.rs{display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 12px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-size:17px;font-weight:700;text-align:left}
+.rs .no{flex:none;width:2.2em;color:var(--muted);font-weight:600}
+.rs .tk{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}
+.rs.taken{opacity:.55}
+.rs.sel{border-color:var(--gold);background:#24524b}
+.qa.locked .o:not(.sel){opacity:.35}
+.tfq{background:var(--panel);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.tfq .tx{font-weight:600;margin-bottom:8px}
+.tfb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tfb button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:#0e2723;font-weight:800;font-size:17px}
+.tfb button[data-v="1"][aria-pressed=true]{background:var(--D);border-color:var(--D)}
+.tfb button[data-v="0"][aria-pressed=true]{background:var(--A);border-color:var(--A)}
+.qa.locked .tfb button[aria-pressed=false]{opacity:.35}
+.qa .go{margin-top:6px}
+.disp{min-height:64px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:#f7f4ea;color:#17221f;font-size:34px;font-weight:800;letter-spacing:.04em;margin-bottom:10px}
+.disp .ph{font-size:20px;color:#8a948f;letter-spacing:0;font-weight:600}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{min-height:58px;border-radius:14px;border:0;background:var(--panel);font-size:26px;font-weight:800;box-shadow:0 4px 0 #0004}
+.pad button:active{transform:translateY(2px);box-shadow:0 2px 0 #0004}
+.pad .wide{grid-column:span 3;font-size:19px}
+.pad .go.wide{margin-top:0;background:var(--gold);color:#1b1a12}
+.qa.locked .pad button{opacity:.4}
+.res.mid{color:var(--gold)}
+.tfres{display:grid;gap:6px;margin:8px 0}
+.tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:#0e2723;font-size:15px}
+.tr .L{font-weight:800}.tr .v{font-weight:800}.tr .m{font-weight:800;width:1.4em;text-align:center}
+.tr.g .m{color:#3ddc84}.tr.b .m{color:#ff7a6b}
 .card{background:var(--panel);border-radius:16px;padding:12px 14px;margin-top:14px;text-align:left}
 </style>
 </head>
@@ -58,12 +88,17 @@ label.f{display:grid;gap:6px;margin-bottom:14px;font-weight:600}
 <section class="scr" id="sJoin">
   <h1>Vào Đấu trường Toán</h1>
   <label class="f" id="codeBox">Mã phòng (xem trên TV)<input class="inp" id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 chữ số"></label>
-  <label class="f">Tên của em<input class="inp" id="name" maxlength="20" autocomplete="nickname" placeholder="Ví dụ: Minh Anh"></label>
+  <label class="f" id="nameBox">Tên của em<input class="inp" id="name" maxlength="20" autocomplete="nickname" placeholder="Ví dụ: Minh Anh"></label>
+  <div id="rosterBox" hidden>
+    <div class="f" style="font-weight:700;margin-bottom:6px">Chọn tên của em <span class="muted" id="clsName"></span></div>
+    <input class="inp sm" id="rq" placeholder="Gõ vài chữ trong tên để tìm" autocomplete="off" aria-label="Tìm tên">
+    <div class="roster" id="roster"></div>
+  </div>
   <div class="f" style="font-weight:600;margin-bottom:6px">Chọn nhân vật</div>
   <div class="avs" id="avs"></div>
   <button class="go" id="bJoin">Vào phòng</button>
   <p class="muted" id="joinMsg" style="font-size:14px"></p>
-  <p class="muted" style="font-size:13px">Chỉ cần nhập tên gọi hoặc biệt danh, không cần họ tên đầy đủ.</p>
+  <p class="muted" id="joinHint" style="font-size:13px">Chỉ cần nhập tên gọi hoặc biệt danh, không cần họ tên đầy đủ.</p>
 </section>
 
 <section class="scr center" id="sWait" hidden>
@@ -77,7 +112,7 @@ label.f{display:grid;gap:6px;margin-bottom:14px;font-weight:600}
   <div style="display:flex;justify-content:space-between;font-weight:800"><span id="qNo"></span><span id="qLeft"></span></div>
   <div class="bar"><i id="qBar"></i></div>
   <div class="q" id="qText"></div>
-  <div class="opts" id="opts"></div>
+  <div class="qa" id="qa"></div>
   <p class="muted center" id="sentTxt" style="padding-top:12px" hidden></p>
 </section>
 
@@ -173,10 +208,10 @@ const AVATARS = (() => {
 })();
 </script>
 <script>{
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function mathHTML(s) {
-  const parts = String(s || '').split('$'); let h = '';
+  const parts = String(s ?? '').split('$'); let h = '';
   parts.forEach((p, i) => {
     if (i % 2 === 0 || (i === parts.length - 1 && parts.length % 2 === 0)) h += esc(i % 2 ? '$' + p : p);
     else if (window.katex) { try { h += katex.renderToString(p, { throwOnError: false, output: 'html' }); } catch (e) { h += esc(p); } }
@@ -184,6 +219,7 @@ function mathHTML(s) {
   });
   return h;
 }
+const fold = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const show = id => ['sJoin', 'sWait', 'sQ', 'sRes', 'sEnd'].forEach(k => $('#' + k).hidden = k !== id);
 const SK = 'dtt.hs' + ((location.search.match(/[?&]p=(\w+)/) || [])[1] || '');
 let me = (() => { try { return JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { return null; } })() || {};
@@ -191,85 +227,153 @@ if (!me.id) me.id = NET.rid(8);
 me.av = me.av ?? Math.floor(Math.random() * AVATARS.n);
 const saveMe = () => { try { localStorage.setItem(SK, JSON.stringify(me)); } catch (e) {} };
 let code = (location.hash.match(/\d{6}/) || [])[0] || '', net = null, joined = false, st = null, offset = 0, sentA = null, sentTimer = 0, lastQ = -1, joinTimer = 0, timerT = 0;
+let pickNo = me.code === code ? me.no ?? null : null, tfSel = [null, null, null, null], shortVal = '', autoTried = false;
 
 $('#avs').innerHTML = Array.from({ length: AVATARS.n }, (_, i) => `<button data-av="${i}" aria-pressed="${i === me.av}" aria-label="Nhân vật ${i + 1}">${AVATARS.svg(i, 46)}</button>`).join('');
-$('#avs').onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; me.av = +b.dataset.av; document.querySelectorAll('#avs button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+$('#avs').onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; me.av = +b.dataset.av; $$('#avs button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
 $('#name').value = me.name || '';
 if (code) { $('#code').value = code; $('#codeBox').hidden = true; }
-$('#code').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
+$('#code').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6) connect(e.target.value).catch(() => {}); };
 
 async function connect(c) {
   if (net && code === c) return; if (net) net.close();
-  code = c; $('#netTxt').textContent = 'Đang kết nối…';
-  net = await NET.join(code, 'hs', onState, (live) => { $('#dot').classList.toggle('on', !!live); $('#netTxt').textContent = live ? 'Đã kết nối' : 'Mất kết nối, đang thử lại…'; });
+  code = c; st = null; $('#netTxt').textContent = 'Đang kết nối…';
+  if (me.code !== c) pickNo = null;
+  net = await NET.join(code, 'hs', onState, live => { $('#dot').classList.toggle('on', !!live); $('#netTxt').textContent = live ? 'Đã kết nối' : 'Mất kết nối, đang thử lại…'; });
   net.onUp = () => { net.send({ t: 'hello' }); if (joined) sendJoin(); };
+  net.send({ t: 'hello' });
 }
-function sendJoin() { if (!net) return; net.send({ t: 'join', id: me.id, name: me.name, av: me.av }); }
-$('#bJoin').onclick = async () => {
-  const c = $('#code').value.trim(), n = $('#name').value.trim();
+const hasRoster = () => !!(st && st.roster && st.roster.length);
+function sendJoin() { if (!net) return; net.send({ t: 'join', id: me.id, name: me.name, av: me.av, no: hasRoster() ? pickNo : undefined }); }
+
+// ---------- danh sách lớp ----------
+function renderJoin() {
+  const R = hasRoster();
+  $('#nameBox').hidden = R; $('#rosterBox').hidden = !R;
+  $('#joinHint').hidden = R;
+  if (!R) return;
+  $('#clsName').textContent = st.cls ? 'Lớp ' + st.cls : '';
+  const q = fold($('#rq').value.trim());
+  const list = st.roster.filter(r => !q || fold(r[1]).includes(q) || String(r[0]) === q);
+  $('#roster').innerHTML = list.map(r => { const mine = r[0] === pickNo; const taken = r[2] && !mine && !(joined && inRoomAs(r[0])); return `<button class="rs${mine ? ' sel' : ''}${taken ? ' taken' : ''}" data-no="${r[0]}" aria-pressed="${mine}"><span class="no">${r[0]}</span><span>${esc(r[1])}</span>${taken ? '<span class="tk">đã vào</span>' : ''}</button>`; }).join('') || '<p class="muted">Không tìm thấy tên này.</p>';
+  $('#bJoin').textContent = pickNo != null ? 'Vào phòng với tên ' + ((st.roster.find(r => r[0] === pickNo) || [])[1] || '') : 'Chọn tên của em ở trên';
+  $('#bJoin').disabled = pickNo == null;
+}
+const inRoomAs = no => (st.players || []).some(p => p[0] === me.id && p[4] === no);
+$('#rq').oninput = renderJoin;
+$('#roster').onclick = e => { const b = e.target.closest('[data-no]'); if (!b) return; const no = +b.dataset.no; const r = st.roster.find(x => x[0] === no); if (r && r[2] && no !== pickNo && !confirm(`${r[1]} đã vào phòng trên một máy khác. Đây đúng là em chứ?`)) return; pickNo = no; renderJoin(); };
+
+const doJoin = async () => {
+  const c = $('#code').value.trim();
   if (!/^\d{6}$/.test(c)) { $('#joinMsg').textContent = 'Mã phòng gồm 6 chữ số, xem trên màn hình TV.'; return; }
-  if (!n) { $('#joinMsg').textContent = 'Hãy nhập tên của em.'; $('#name').focus(); return; }
-  me.name = n.slice(0, 20); me.code = c; saveMe();
+  if (!net || code !== c) { $('#joinMsg').textContent = 'Đang kết nối…'; try { await connect(c); } catch (err) { $('#joinMsg').textContent = 'Không kết nối được. Kiểm tra mạng rồi thử lại.'; return; } }
+  if (!st) { $('#joinMsg').textContent = 'Đang tìm phòng…'; for (let i = 0; i < 40 && !st; i++) await new Promise(r => setTimeout(r, 100)); if (hasRoster()) { renderJoin(); $('#joinMsg').textContent = 'Phòng này dùng danh sách lớp: hãy chọn tên của em.'; return; } }
+  if (hasRoster()) { if (pickNo == null) { $('#joinMsg').textContent = 'Hãy chọn tên của em trong danh sách.'; return; } me.name = (st.roster.find(r => r[0] === pickNo) || [])[1] || ''; me.no = pickNo; }
+  else { const n = $('#name').value.trim(); if (!n) { $('#joinMsg').textContent = 'Hãy nhập tên của em.'; $('#name').focus(); return; } me.name = n.slice(0, 20); me.no = null; }
+  me.code = c; saveMe();
   $('#bJoin').disabled = true; $('#joinMsg').textContent = 'Đang vào phòng…';
-  try { await connect(c); } catch (err) { $('#joinMsg').textContent = 'Không kết nối được. Kiểm tra mạng rồi thử lại.'; $('#bJoin').disabled = false; return; }
-  joined = true; sendJoin(); net.send({ t: 'hello' });
-  clearInterval(joinTimer); joinTimer = setInterval(() => { if (!inRoom()) sendJoin(); }, 2500);
-  setTimeout(() => { if (!inRoom()) { $('#joinMsg').textContent = 'Chưa thấy phòng này. Kiểm tra lại mã phòng trên TV.'; $('#bJoin').disabled = false; } }, 9000);
+  joined = true; sendJoin();
+  clearInterval(joinTimer); joinTimer = setInterval(() => { if (joined && !inRoom()) sendJoin(); }, 2500);
+  setTimeout(() => { if (joined && !inRoom()) { $('#joinMsg').textContent = st ? 'Chưa vào được phòng. Thử bấm lại.' : 'Chưa thấy phòng này. Kiểm tra lại mã phòng trên TV.'; $('#bJoin').disabled = false; } }, 9000);
 };
-function inRoom() { if (!st) return false; if (st.ph === 'lobby') return (st.players || []).some(p => p[0] === me.id); return st.team ? me.id in st.team : false; }
+$('#bJoin').onclick = doJoin;
+function inRoom() { if (!st) return false; return (st.players || []).some(p => p[0] === me.id); }
 
 function onState(s) {
   if (s.t !== 's') return; st = s; offset = s.now - Date.now();
-  if (s.ph === 'closed') { show('sWait'); $('#waitTxt').textContent = 'Phòng đã đóng. Cảm ơn em đã tham gia!'; return; }
-  if ((s.kicked || []).includes(me.id)) { joined = false; show('sJoin'); $('#joinMsg').textContent = 'Thầy cô đã mời em ra khỏi phòng.'; $('#bJoin').disabled = false; return; }
-  if (!joined) return;
-  $('#who').innerHTML = esc(me.name || '');
+  if (s.ph === 'closed') { joined = false; show('sWait'); $('#meAv').innerHTML = ''; $('#meName').textContent = ''; $('#meTeam').innerHTML = ''; $('#waitTxt').textContent = 'Phòng đã đóng. Cảm ơn em đã tham gia!'; return; }
+  if ((s.kicked || []).includes(me.id)) { joined = false; show('sJoin'); renderJoin(); $('#joinMsg').textContent = 'Thầy cô đã mời em ra khỏi phòng.'; $('#bJoin').disabled = false; return; }
+  if (joined && hasRoster() && me.no == null) { joined = false; $('#bJoin').disabled = false; $('#joinMsg').textContent = 'Phòng này dùng danh sách lớp: hãy chọn tên của em.'; }
+  if (!joined) {
+    show('sJoin'); renderJoin();
+    // tự vào lại khi tải lại trang trong cùng phòng
+    if (!autoTried && me.code === code && (hasRoster() ? me.no != null && s.roster.some(r => r[0] === me.no) : !!me.name)) { autoTried = true; pickNo = me.no ?? null; doJoin(); }
+    return;
+  }
+  $('#who').textContent = me.name || '';
   if (!inRoom()) { sendJoin(); if (s.ph === 'lobby') return; }
-  const team = s.ph === 'lobby' ? ((s.players || []).find(p => p[0] === me.id) || [])[3] : s.team && s.team[me.id];
+  const P = (s.players || []).find(p => p[0] === me.id);
+  const team = s.ph === 'lobby' ? (P || [])[3] : s.team && s.team[me.id];
   const teamName = s.mode === 'teams' ? (s.ph === 'lobby' ? (s.teams || [])[team] : (s.teams || [])[team] && s.teams[team][0]) : null;
   if (s.ph === 'lobby') {
     show('sWait'); $('#meAv').innerHTML = AVATARS.svg(me.av, 110); $('#meName').textContent = me.name;
     $('#meTeam').innerHTML = teamName ? `<span class="team" style="background:${team ? 'var(--A)' : 'var(--B)'}">${esc(teamName)}</span>` : '';
-    $('#waitTxt').textContent = 'Đã vào phòng. Chờ thầy cô bắt đầu…'; return;
+    $('#waitTxt').textContent = (s.title ? 'Ải: ' + s.title + '. ' : '') + 'Đã vào phòng. Chờ thầy cô bắt đầu…'; lastQ = -1; return;
   }
   if (s.ph === 'q') {
     if (lastQ !== s.qi) { lastQ = s.qi; sentA = null; clearTimeout(sentTimer); renderQ(s); }
     const done = (s.answered || []).includes(me.id);
     if (sentA != null && !done) { clearTimeout(sentTimer); sentTimer = setTimeout(() => { if (st && st.ph === 'q' && st.qi === s.qi) net.send({ t: 'ans', id: me.id, qi: s.qi, a: sentA }); }, 1500); }
-    if (done) { $('#sentTxt').textContent = sentA != null ? `Đã gửi đáp án ${'ABCD'[sentA]}. Chờ các bạn khác…` : 'Đã gửi đáp án. Chờ các bạn khác…'; $('#sentTxt').hidden = false; $('#opts').classList.add('locked'); }
+    if (done) { $('#sentTxt').textContent = 'Đã gửi' + (sentA != null ? ': ' + ansText(s.q, sentA) : '') + '. Chờ các bạn khác…'; $('#sentTxt').hidden = false; lock(); }
     show('sQ'); runTimer(s); return;
   }
   clearInterval(timerT);
   const r = s.res && s.res[me.id];
-  if (s.ph === 'rev') {
-    show('sRes'); const ok = r && r[0];
-    $('#rBig').textContent = ok ? 'Đúng!' : (r && r[4] >= 0 ? 'Sai rồi' : 'Hết giờ'); $('#rBig').className = 'res ' + (ok ? 'ok' : 'no');
-    $('#rPts').textContent = ok ? '+' + r[1] + ' điểm' : '+0';
-    $('#rInfo').textContent = r ? `Tổng ${r[2]} điểm · hạng ${r[3]}/${r[5]}` : '';
-    $('#rAns').innerHTML = s.q ? `<b>Đáp án đúng: ${'ABCD'[s.ans]}.</b> ${mathHTML(s.q.opts[s.ans])}${s.e ? `<div class="muted" style="margin-top:6px">${mathHTML(s.e)}</div>` : ''}` : '';
-    if (s.mode === 'boss' && s.boss) $('#rInfo').textContent += ` · ${s.boss[0]} còn ${s.boss[1]}/${s.boss[2]} máu`;
-    if (s.mode === 'teams' && s.teams) $('#rInfo').textContent += ` · ${s.teams.map(t => t[0] + ' ' + t[1]).join(' – ')}`;
-    return;
-  }
+  if (s.ph === 'rev') { show('sRes'); renderRes(s, r); return; }
   if (s.ph === 'end') {
     show('sEnd'); $('#eAv').innerHTML = AVATARS.svg(me.av, 110);
     $('#eRank').textContent = r ? (r[3] === 1 ? 'Em về nhất!' : `Em xếp hạng ${r[3]}/${r[5]}`) : 'Trận đấu đã kết thúc';
     $('#eScore').textContent = r ? r[2] + ' điểm' : '';
-    $('#eInfo').textContent = s.mode === 'boss' && s.boss ? (s.boss[1] <= 0 ? `Cả lớp đã hạ ${s.boss[0]}!` : `${s.boss[0]} vẫn còn ${s.boss[1]} máu.`) : s.mode === 'teams' && s.teams ? s.teams.map(t => t[0] + ' ' + t[1]).join(' – ') : '';
+    $('#eInfo').textContent = (r && r[7] != null ? `Đúng hoàn toàn ${r[7]}/${s.n} câu. ` : '') + (s.mode === 'boss' && s.boss ? (s.boss[1] <= 0 ? `Cả lớp đã hạ ${s.boss[0]}!` : `${s.boss[0]} vẫn còn ${s.boss[1]} máu.`) : s.mode === 'teams' && s.teams ? s.teams.map(t => t[0] + ' ' + t[1]).join(' – ') : '');
   }
 }
-function renderQ(s) {
-  $('#qNo').textContent = `Câu ${s.qi + 1}/${s.n}`;
-  $('#qText').innerHTML = mathHTML(s.q.q) + (s.q.img ? '<div class="muted" style="font-size:14px;margin-top:6px">Xem hình trên màn hình lớn.</div>' : '');
-  $('#opts').classList.remove('locked'); $('#sentTxt').hidden = true;
-  $('#opts').innerHTML = s.q.opts.map((o, j) => `<button class="o ${'ABCD'[j]}" data-a="${j}"><b>${'ABCD'[j]}</b><span>${mathHTML(o)}</span></button>`).join('');
+const ansText = (q, a) => !q ? '' : q.type === 'tf' ? a.map((x, j) => 'abcd'[j] + (x ? ' Đ' : ' S')).join(', ') : q.type === 'short' ? String(a) : 'đáp án ' + 'ABCD'[a];
+function renderRes(s, r) {
+  const q = s.q; const mine = r ? r[4] : null; const frac = r ? r[6] : 0;
+  let big, cls;
+  if (q && q.type === 'tf') { const k = Array.isArray(mine) ? mine.filter((x, j) => x === s.ans[j]).length : 0; big = mine == null ? 'Hết giờ' : k === 4 ? 'Đúng cả 4 ý!' : `Đúng ${k}/4 ý`; cls = k === 4 ? 'ok' : k >= 2 ? 'mid' : 'no'; }
+  else { const ok = r && r[0]; big = ok ? 'Đúng!' : mine == null ? 'Hết giờ' : 'Sai rồi'; cls = ok ? 'ok' : 'no'; }
+  $('#rBig').textContent = big; $('#rBig').className = 'res ' + cls;
+  $('#rPts').textContent = r && r[1] ? '+' + r[1] + ' điểm' : '+0';
+  let info = r ? `Tổng ${r[2]} điểm · hạng ${r[3]}/${r[5]}` : '';
+  if (s.mode === 'boss' && s.boss) info += ` · ${s.boss[0]} còn ${s.boss[1]}/${s.boss[2]} máu`;
+  if (s.mode === 'teams' && s.teams) info += ` · ${s.teams.map(t => t[0] + ' ' + t[1]).join(' – ')}`;
+  $('#rInfo').textContent = info;
+  let h = '';
+  if (q && q.type === 'tf') h = `<b>Đáp án:</b><div class="tfres">${q.st.map((t, j) => { const my = Array.isArray(mine) ? mine[j] : null; const good = my === s.ans[j]; return `<div class="tr ${good ? 'g' : 'b'}"><span class="L">${'abcd'[j]}</span><span class="tx">${mathHTML(t)}</span><span class="v">${s.ans[j] ? 'Đúng' : 'Sai'}</span><span class="m" aria-label="${good ? 'em chọn đúng' : 'em chọn sai'}">${my == null ? '–' : good ? '✓' : '✗'}</span></div>`; }).join('')}</div><div class="muted tiny">Thang điểm Phần II: đúng 1 ý được 0,1; 2 ý 0,25; 3 ý 0,5; cả 4 ý được trọn điểm. Em đạt ${Math.round(frac * 100)}% câu này.</div>`;
+  else if (q && q.type === 'short') h = `<b>Đáp án đúng: ${esc(s.ans)}</b>${mine != null ? `<div>Em trả lời: <b>${esc(mine) || '(để trống)'}</b></div>` : ''}`;
+  else if (q) h = `<b>Đáp án đúng: ${'ABCD'[s.ans]}.</b> ${mathHTML(q.opts[s.ans])}${mine != null && mine !== s.ans ? `<div class="muted">Em chọn ${'ABCD'[mine]}.</div>` : ''}`;
+  if (s.e) h += `<div class="muted" style="margin-top:6px">${mathHTML(s.e)}</div>`;
+  $('#rAns').innerHTML = h;
 }
-$('#opts').onclick = e => {
-  const b = e.target.closest('[data-a]'); if (!b || !st || st.ph !== 'q' || sentA != null) return;
-  sentA = +b.dataset.a; b.classList.add('sel'); $('#opts').classList.add('locked');
-  $('#sentTxt').textContent = `Đang gửi đáp án ${'ABCD'[sentA]}…`; $('#sentTxt').hidden = false;
+function lock() { $('#qa').classList.add('locked'); $$('#qa button').forEach(b => { if (!b.classList.contains('sel')) b.disabled = true; }); }
+function renderQ(s) {
+  const q = s.q; tfSel = [null, null, null, null]; shortVal = '';
+  $('#qNo').textContent = `Câu ${s.qi + 1}/${s.n}` + (q.type === 'tf' ? ' · Đúng/Sai' : q.type === 'short' ? ' · Trả lời ngắn' : '');
+  $('#qText').innerHTML = mathHTML(q.q) + (q.img ? '<div class="muted" style="font-size:14px;margin-top:6px">Xem hình trên màn hình lớn.</div>' : '');
+  $('#qa').className = 'qa ' + q.type; $('#sentTxt').hidden = true;
+  if (q.type === 'tf') {
+    $('#qa').innerHTML = `<p class="muted tiny" style="margin:0 0 8px">Chọn Đúng hoặc Sai cho từng ý, rồi bấm Gửi.</p>${q.st.map((t, j) => `<div class="tfq"><div class="tx"><b>${'abcd'[j]})</b> ${mathHTML(t)}</div><div class="tfb"><button data-k="${j}" data-v="1" aria-pressed="false">Đúng</button><button data-k="${j}" data-v="0" aria-pressed="false">Sai</button></div></div>`).join('')}<button class="go" id="bSend" disabled>Gửi (còn 4 ý)</button>`;
+  } else if (q.type === 'short') {
+    $('#qa').innerHTML = `<p class="muted tiny" style="margin:0 0 8px">Nhập kết quả là một số. Số thập phân dùng dấu phẩy, ví dụ 2,5 hoặc -0,75.</p><div class="disp" id="disp" aria-live="polite"><span class="ph">Nhập số…</span></div><div class="pad">${['7', '8', '9', '4', '5', '6', '1', '2', '3', '-', '0', ','].map(k => `<button data-key="${k}">${k === '-' ? '−' : k}</button>`).join('')}<button data-key="del" class="wide" aria-label="Xoá một kí tự">Xoá</button><button class="go wide" id="bSend" disabled>Gửi</button></div>`;
+  } else {
+    $('#qa').innerHTML = `<div class="opts">${q.opts.map((o, j) => `<button class="o ${'ABCD'[j]}" data-a="${j}"><b>${'ABCD'[j]}</b><span>${mathHTML(o)}</span></button>`).join('')}</div>`;
+  }
+}
+function send(a, btn) {
+  if (!st || st.ph !== 'q' || sentA != null) return;
+  sentA = a; if (btn) btn.classList.add('sel'); lock();
+  $('#sentTxt').textContent = 'Đang gửi: ' + ansText(st.q, a) + '…'; $('#sentTxt').hidden = false;
   if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
-  net.send({ t: 'ans', id: me.id, qi: st.qi, a: sentA });
+  net.send({ t: 'ans', id: me.id, qi: st.qi, a });
+}
+$('#qa').onclick = e => {
+  if (!st || st.ph !== 'q' || sentA != null) return;
+  const q = st.q;
+  const o = e.target.closest('[data-a]'); if (o && q.type === 'mc') { send(+o.dataset.a, o); return; }
+  const tb = e.target.closest('[data-k]');
+  if (tb && q.type === 'tf') { const k = +tb.dataset.k; tfSel[k] = tb.dataset.v === '1'; tb.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === tb)); const left = tfSel.filter(x => x == null).length; $('#bSend').disabled = !!left; $('#bSend').textContent = left ? `Gửi (còn ${left} ý)` : 'Gửi'; return; }
+  const kb = e.target.closest('[data-key]');
+  if (kb && q.type === 'short') {
+    const k = kb.dataset.key;
+    if (k === 'del') shortVal = shortVal.slice(0, -1);
+    else if (k === '-') { if (!shortVal) shortVal = '-'; }
+    else if (k === ',') { if (!shortVal.includes(',')) shortVal = (shortVal === '' || shortVal === '-' ? shortVal + '0' : shortVal) + ','; }
+    else if (shortVal.replace(/[-,]/g, '').length < 8) shortVal = (shortVal === '0' ? '' : shortVal === '-0' ? '-' : shortVal) + k;
+    $('#disp').innerHTML = shortVal ? esc(shortVal) : '<span class="ph">Nhập số…</span>';
+    $('#bSend').disabled = !/\d/.test(shortVal); return;
+  }
+  if (e.target.closest('#bSend')) { if (q.type === 'tf' && !tfSel.some(x => x == null)) send(tfSel.map(x => x ? 1 : 0), null); else if (q.type === 'short' && /\d/.test(shortVal)) send(shortVal.replace(/,$/, ''), null); }
 };
 function runTimer(s) {
   clearInterval(timerT);
@@ -277,7 +381,7 @@ function runTimer(s) {
   tick(); if (s.end) timerT = setInterval(tick, 200);
 }
 window.addEventListener('hashchange', () => location.reload());
-if (me.code && code && me.code === code && me.name) { $('#bJoin').click(); }
+if (code) connect(code).catch(() => { $('#joinMsg').textContent = 'Không kết nối được. Kiểm tra mạng rồi tải lại trang.'; });
 }
 </script>
 </body>

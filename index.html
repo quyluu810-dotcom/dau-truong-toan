@@ -71,28 +71,42 @@ textarea.inp{min-height:160px;padding:10px 12px;line-height:1.5;resize:vertical}
     <svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 14v18c0 14-10 23-24 28C18 55 8 46 8 32V14z" fill="#ffd25e"/><path d="M32 10 50 18v14c0 10-7 17-18 21-11-4-18-11-18-21V18z" fill="#10302c"/><text x="32" y="41" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="24" fill="#ffd25e">∑</text></svg>
     <div><h1>Đấu trường Toán</h1><p>Trò chơi trắc nghiệm cho cả lớp: chiếu lên TV, học sinh trả lời bằng điện thoại</p></div>
   </div>
-  <div class="grid">
+  <nav class="topnav" id="topnav" aria-label="Các mục">
+    <button class="chip" data-view="play">Trận đấu</button>
+    <button class="chip" data-view="map">Bản đồ chinh phục</button>
+    <button class="chip" data-view="bank">Ngân hàng câu hỏi</button>
+    <button class="chip" data-view="class">Lớp học</button>
+    <button class="chip" data-view="backup">Sao lưu</button>
+  </nav>
+
+  <div id="v-play" class="grid">
     <div class="card">
       <h2>1. Câu hỏi</h2>
-      <div class="tabs" role="tablist">
-        <button class="tab" role="tab" data-src="bank" aria-selected="true">Kho có sẵn</button>
+      <div id="ovr" class="ovr" hidden><div><span class="muted tiny">Đang chơi ải</span><br><b id="ovrTitle"></b></div><button class="btn sm" id="ovrClear">Chọn câu hỏi khác</button></div>
+      <div id="srcBox">
+      <div class="tabs" role="tablist" id="srcTabs">
+        <button class="tab" role="tab" data-src="bank" aria-selected="true">Kho mẫu</button>
+        <button class="tab" role="tab" data-src="sets" aria-selected="false">Ngân hàng của tôi</button>
         <button class="tab" role="tab" data-src="word" aria-selected="false">Mở file Word</button>
         <button class="tab" role="tab" data-src="paste" aria-selected="false">Dán nhanh</button>
       </div>
       <div id="src-bank">
         <div class="row" id="grades"></div>
         <div class="topics" id="topics"></div>
-        <p class="note">Kho mẫu gồm 36 câu soạn sẵn để chơi thử. Đề của thầy cô nên đưa vào bằng file Word.</p>
+        <p class="note">Kho mẫu gồm các câu soạn sẵn để chơi thử, đã gắn bài và mức độ. Đề của thầy cô nên đưa vào Ngân hàng câu hỏi bằng file Word.</p>
       </div>
+      <div id="src-sets" hidden><div class="topics one" id="setPick"></div></div>
       <div id="src-word" hidden>
         <label class="btn gold"><input type="file" id="fWord" accept=".docx" hidden>Chọn file Word (.docx)</label>
-        <p class="note">Đọc các câu “Câu 1. … A. … B. … C. … D. …”, cả công thức MathType, Equation và công thức của Word, kèm hình PNG/JPG. Đáp án đúng nhận theo: chữ gạch chân, tô đỏ hoặc tô nền; dòng “Đáp án: B”; hoặc bảng đáp án cuối đề. Câu Đúng/Sai và trả lời ngắn được bỏ qua.</p>
+        <p class="note">Đọc đề theo cấu trúc mới: Phần I (câu bốn phương án), Phần II (câu Đúng/Sai có ý a, b, c, d), Phần III (trả lời ngắn). Nhận cả công thức MathType, Equation, công thức của Word và hình PNG/JPG. Đáp án nhận theo chữ gạch chân, tô đỏ hoặc tô nền; dòng “Đáp án: …”; hoặc bảng đáp án cuối đề. Dòng “Bài 6. …” và chữ NB, TH, VD trong đề được dùng để gắn bài và mức độ.</p>
         <div id="wordInfo"></div>
       </div>
       <div id="src-paste" hidden>
-        <textarea class="inp" id="paste" placeholder="Câu 1. 2 + 3 = ?&#10;A. 4&#10;*B. 5&#10;C. 6&#10;D. 7&#10;&#10;Câu 2. …&#10;(đánh dấu * trước đáp án đúng, hoặc thêm dòng “Đáp án: B”)"></textarea>
+        <textarea class="inp" id="paste" placeholder="Bài 6. Cấp số cộng&#10;Câu 1. 2 + 3 = ?&#10;A. 4&#10;*B. 5&#10;C. 6&#10;D. 7&#10;&#10;Phần II&#10;Câu 1. Cho …&#10;*a) …&#10;b) …&#10;*c) …&#10;d) …&#10;&#10;Phần III&#10;Câu 1. … Đáp án: 2,5"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn gold" id="bPaste">Đọc câu hỏi</button></div>
         <div id="pasteInfo"></div>
+      </div>
+      <div class="typebox"><span class="muted tiny">Loại câu đưa vào trận:</span><div class="row" id="typeBox"></div></div>
       </div>
       <div id="qPreview"></div>
     </div>
@@ -106,7 +120,7 @@ textarea.inp{min-height:160px;padding:10px 12px;line-height:1.5;resize:vertical}
       <div class="card">
         <h2>3. Cài đặt</h2>
         <label class="field"><span>Số câu: <b id="nV"></b></span><input type="range" id="nQ" min="1" max="36" value="10"></label>
-        <label class="field"><span>Thời gian mỗi câu: <b id="tV"></b></span><input type="range" id="tQ" min="10" max="120" step="5" value="30"></label>
+        <label class="field"><span>Thời gian câu bốn phương án: <b id="tV"></b></span><input type="range" id="tQ" min="10" max="120" step="5" value="30"></label>
         <label class="tg"><input type="checkbox" id="shQ" checked> Trộn thứ tự câu</label>
         <label class="tg"><input type="checkbox" id="shA" checked> Trộn thứ tự đáp án</label>
         <label class="tg"><input type="checkbox" id="autoRev" checked> Hết giờ thì tự mở đáp án</label>
@@ -116,7 +130,98 @@ textarea.inp{min-height:160px;padding:10px 12px;line-height:1.5;resize:vertical}
       <p class="note" id="startNote"></p>
     </div>
   </div>
+
+  <div id="v-map" class="card" hidden>
+    <h2>Bản đồ chinh phục</h2>
+    <div class="row" id="mapHead" style="margin-bottom:14px"></div>
+    <div id="mapBody"></div>
+  </div>
+
+  <div id="v-bank" class="card" hidden>
+    <h2>Ngân hàng câu hỏi</h2>
+    <p class="note" style="margin-top:0">Mỗi đề kiểm tra hoặc phiếu bài tập lưu thành một bộ. Câu hỏi được gắn bài SGK và mức độ (Nhận biết, Thông hiểu, Vận dụng) để Bản đồ chinh phục thống kê theo từng bài.</p>
+    <div class="row" style="margin:12px 0"><label class="btn gold"><input type="file" id="fBankWord" accept=".docx" hidden>Thêm từ file Word (.docx)</label><button class="btn" id="bBankPaste">Thêm bằng cách dán</button></div>
+    <div id="bankInfo"></div>
+    <div id="bankList" class="setlist"></div>
+  </div>
+
+  <div id="v-class" class="card" hidden>
+    <h2>Lớp học</h2>
+    <p class="note" style="margin-top:0">Khi chơi bằng điện thoại và chọn lớp, học sinh chọn đúng tên mình trong danh sách nên kết quả lưu được theo từng em. Danh sách chỉ nằm trên trình duyệt của máy này; điện thoại học sinh chỉ thấy danh sách khi đang ở trong phòng chơi.</p>
+    <div class="row" style="margin:12px 0"><button class="btn gold" id="bAddClass">Thêm lớp</button></div>
+    <div id="classList" class="setlist"></div>
+  </div>
+
+  <div id="v-backup" class="card" hidden>
+    <h2>Sao lưu dữ liệu</h2>
+    <p id="backupInfo"></p>
+    <p class="note" style="margin-top:0">Lớp học, ngân hàng câu hỏi và kết quả được lưu trong trình duyệt của máy này. Nếu xoá lịch sử duyệt web hoặc đổi máy, dữ liệu sẽ mất, nên thỉnh thoảng hãy tải file sao lưu về (ví dụ cất vào ổ E hoặc Google Drive). Khi sang máy khác, mở trang này và chọn “Khôi phục từ file”.</p>
+    <div class="row" style="margin-top:12px"><button class="btn gold" id="bBackup">Tải file sao lưu (.json)</button><label class="btn"><input type="file" id="fRestore" accept=".json,application/json" hidden>Khôi phục từ file</label></div>
+  </div>
 </section>
+
+<style>
+.topnav{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 18px;padding:6px;border-radius:999px;background:#0c2420;border:1px solid var(--line);width:fit-content;max-width:100%}
+.topnav .chip{border:0}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.inp.sm{min-height:34px;font-size:14px;padding:0 8px;width:auto}
+.tiny{font-size:12.5px}
+.ovr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:#ffd25e1f;border:1px solid var(--gold)}
+.ovr b{font-size:18px}
+.topics.one{grid-template-columns:minmax(0,1fr)}
+.typebox{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;background:#ffd25e26;color:var(--gold);font-size:12px;font-weight:700;vertical-align:1px}
+.qtext .badge.big{display:block;width:fit-content;margin-bottom:6px;font-size:max(13px,.42em);background:#10302c;color:var(--gold)}
+.qi.miss{outline:2px solid var(--gold)}
+.qi .stm{margin:4px 0 0;padding-left:22px}
+.qi .ab{flex-wrap:wrap;align-items:center}
+.qi .ab.meta{gap:6px}.qi .ab.meta input{flex:1;min-width:180px}
+.tfpick{display:inline-flex;align-items:center;gap:3px;margin-right:8px}
+.qlist.tall{max-height:none;overflow:visible}
+.setlist{display:grid;gap:8px}
+.setrow{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--panel2)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px;margin-bottom:10px}
+.path{display:grid;gap:0;position:relative}
+.node{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding-bottom:16px;position:relative}
+.node:not(:last-child)::before{content:"";position:absolute;left:27px;top:52px;bottom:0;width:2px;background:var(--line)}
+.node .dot{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;background:#0c2420;border:2px solid var(--line);color:var(--muted)}
+.node.done .dot{background:var(--gold);border-color:var(--gold);color:#1b1a12}
+.nbody{padding:10px 14px;border-radius:14px;background:var(--panel2)}
+.nbody b{font-size:16.5px}
+.stars{display:flex;align-items:center;gap:2px;margin:4px 0}.stars .tiny{margin-left:8px}
+.pbar{height:6px;border-radius:99px;background:#0c2420;overflow:hidden;margin:4px 0}.pbar i{display:block;height:100%;background:var(--D)}
+.scroll{overflow:auto;max-height:70vh;border-radius:12px;border:1px solid var(--line)}
+table.heat{border-collapse:collapse;font-size:14px;min-width:100%}
+.heat th,.heat td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.heat th{position:sticky;top:0;background:var(--panel);z-index:1}
+.heat .nm{text-align:left}.heat td.n{color:var(--muted)}
+.heat td.hc{color:#fff;font-weight:700;min-width:46px}.heat td.none{color:var(--muted)}
+.lnk{background:none;border:0;color:var(--gold);font-weight:700;text-decoration:underline;padding:0}
+.lvrow{display:grid;grid-template-columns:130px minmax(0,1fr) 48px;gap:10px;align-items:center;margin:6px 0}
+.lvrow .bar{height:14px;border-radius:99px;background:#0c2420;overflow:hidden}.lvrow .bar i{display:block;height:100%}
+.lvrow b{text-align:right}
+ol.hard{padding-left:22px;margin:6px 0}ol.hard li{margin:4px 0}
+#modal{position:fixed;inset:0;z-index:30;background:#0009;display:grid;place-items:center;padding:16px}
+.mbox{width:min(860px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+.mbox h3{margin:0 0 12px;font-size:21px}.mbox h4{margin:16px 0 6px;font-size:15px;color:var(--gold)}
+.mbox .row.sticky{position:sticky;bottom:-20px;background:var(--panel);padding:12px 0;margin-top:10px;border-top:1px solid var(--line)}
+.note.okc{color:#7fe0a6;font-size:15px}
+details.rep{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 16px 12px}
+.lobtitle{margin:0 0 4px;color:var(--gold);font-weight:800;font-size:clamp(16px,1.6vw,24px)}
+/* câu Đúng/Sai và trả lời ngắn trên TV */
+.ans.tf,.ans.short{grid-template-columns:minmax(0,1fr)}
+.tfrows{display:grid;gap:clamp(6px,.9vw,12px)}
+.tfr{display:flex;align-items:center;gap:clamp(10px,1.2vw,18px);padding:clamp(8px,1vw,14px) clamp(12px,1.4vw,20px);border-radius:16px;background:var(--panel2);border:2px solid var(--line);font-size:clamp(17px,2vw,32px);font-weight:600;line-height:1.3}
+.tfr .L{flex:none;display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:10px;background:#fff2;font-weight:800}
+.tfr .tx{flex:1}
+.tfr .cnt{font-size:.62em;font-weight:700;color:var(--muted);white-space:nowrap}.tfr .cnt:empty{display:none}
+.tfr .tv{flex:none;padding:4px 14px;border-radius:10px;font-size:.8em}
+.tfr.t{border-color:var(--D)}.tfr.t .tv{background:var(--D)}
+.tfr.f{border-color:var(--A)}.tfr.f .tv{background:var(--A)}
+.shortbox{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:center;padding:clamp(16px,2vw,30px);border-radius:20px;background:var(--panel2);border:2px dashed var(--line);font-size:clamp(20px,2.4vw,40px);font-weight:700;text-align:center}
+.rev .shortbox{border:3px solid var(--gold);background:#ffd25e1a}.shortbox b{color:var(--gold)}
+.shortbox .cnt{font-size:.6em;color:var(--muted)}.shortbox .cnt:empty{display:none}
+</style>
 
 <style>
 #lobby{position:fixed;inset:0;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,#174640 0%,var(--bg) 60%)}
@@ -161,9 +266,9 @@ details{margin:14px 0;text-align:left}summary{cursor:pointer;font-weight:700;pad
       <div id="netst"></div>
     </div>
     <div>
-      <div class="plhead"><h2><span id="pcount">0</span> học sinh đã vào</h2>
+      <p class="lobtitle" id="lobTitle"></p><div class="plhead"><h2><span id="pcount">0</span> học sinh đã vào</h2>
         <div class="row"><button class="btn" id="bShuffle" hidden>Chia đội ngẫu nhiên</button><button class="btn" id="bCancel">Huỷ phòng</button><button class="btn gold" id="bGo" disabled>Bắt đầu <span style="opacity:.7">Enter</span></button></div></div>
-      <p class="muted" style="margin-top:0">Bấm vào tên hai lần để mời một bạn ra khỏi phòng. Học sinh vào muộn vẫn chơi tiếp được.</p>
+      <p class="muted" style="margin-top:0" id="lobHint"></p>
       <div id="plist"></div>
     </div>
   </div>
@@ -236,6 +341,7 @@ details{margin:14px 0;text-align:left}summary{cursor:pointer;font-weight:700;pad
 .shake{animation:shake .45s}
 @keyframes shake{20%{transform:translateX(-10px) rotate(-3deg)}40%{transform:translateX(9px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
 </style>
+<div id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="vendor/katex/katex.min.js"></script>
@@ -631,67 +737,115 @@ const DOCX = (() => {
     return { paras, keyTables, eqN, eqOk };
   }
 
-  // ---------- tách câu trắc nghiệm ----------
-  const START = /^\s*[]*\s*(?:câu|bài)\s*(\d+)\s*[]*\s*[.:)]?/i;
-  const STOP = /^\s*[]*\s*(phần\s+[ivx\d]+|đáp án|bảng đáp án|hướng dẫn|lời giải|hết|---|\*\*\*)/i;
-  function keysFrom(text, tables) {
-    const key = {};
-    for (const m of text.matchAll(/(?:câu\s*)?(\d{1,3})\s*[.:\-)]?\s*([A-D])(?![A-Za-zÀ-ỹ])/gi)) key[+m[1]] = 'ABCD'.indexOf(m[2].toUpperCase());
-    for (const t of tables) {
-      for (let r = 0; r < t.length; r++) {
-        for (let c = 0; c < t[r].length; c++) { const m = t[r][c].match(/^(?:câu\s*)?(\d+)\s*[.:\-)]?\s*([A-D])$/i); if (m) key[+m[1]] = 'ABCD'.indexOf(m[2].toUpperCase()); }
-        if (r + 1 < t.length && t[r].every(x => /^(câu\s*)?\d+$|^$/i.test(x)) && t[r + 1].some(x => /^[A-D]$/.test(x)))
-          t[r].forEach((x, c) => { const n = parseInt(x.replace(/\D/g, '')); const a = (t[r + 1][c] || '').trim(); if (n && /^[A-D]$/.test(a)) key[n] = 'ABCD'.indexOf(a); });
-        if (t[r].length >= 2 && t[r].some(x => /^(câu\s*)?\d+$/i.test(x))) for (let c = 0; c + 1 < t[r].length; c++) { const n = t[r][c].match(/^(?:câu\s*)?(\d+)$/i), a = t[r][c + 1].trim(); if (n && /^[A-D]$/.test(a)) key[+n[1]] = 'ABCD'.indexOf(a); }
+  // ---------- tách câu: Phần I (4 phương án), Phần II (Đúng/Sai), Phần III (trả lời ngắn) ----------
+  const START = /^\s*[]*\s*(?:câu|bài tập)\s*(\d+)\s*[]*\s*[.:)]?/i;
+  const STOP = /^\s*[]*\s*(bảng đáp án|đáp án(?:\s+(?:và|&)\s+(?:hướng dẫn|lời giải)[^:]*)?\s*[:.]?\s*[]*\s*$|đáp án\s+(?:phần|đề|tham khảo|chi tiết)|hướng dẫn(?: giải| chấm)?\b|lời giải\s*(?:chi tiết)?\s*[:.]?\s*$|---\s*hết|hết\s*-*\s*$|\*\*\*)/i;
+  const PART = /^\s*[]*\s*phần\s*(iii|ii|i|[123])\b(.*)$/i;
+  const LESSON = /^\s*[]*\s*((?:bài|§)\s*\d+\s*[.:\-–]?\s*\S.*)$/i;
+  const LEVELS = [['nb', /nhận biết|\bNB\b/i], ['th', /thông hiểu|\bTH\b/i], ['vdc', /vận dụng cao|\bVDC\b/i], ['vd', /vận dụng|\bVD\b/i]];
+  const levelOf = s => { for (const [k, re] of LEVELS) if (re.test(s)) return k === 'vdc' ? 'vd' : k; return null; };
+  const LEVEL_HEAD = /^\s*[]*\s*(?:[IVX]+\s*[.)]\s*|mức(?:\s*độ)?\s*[:.]?\s*|\d\s*[.)]\s*)?(nhận biết|thông hiểu|vận dụng(?: cao)?)\s*[.:)]?\s*[]*\s*$/i;
+  const partType = (num, rest) => { const r = (rest || '').toLowerCase(); if (/đúng\s*[-–\/]?\s*sai/.test(r)) return 'tf'; if (/trả lời ngắn|điền/.test(r)) return 'short'; if (/nhiều (phương án|lựa chọn)|trắc nghiệm/.test(r)) return 'mc'; const n = { i: 1, ii: 2, iii: 3 }[num.toLowerCase()] || +num; return n === 2 ? 'tf' : n === 3 ? 'short' : 'mc'; };
+  const clean = s => s.replace(/[]/g, '').replace(/＄/g, '$').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  const numStr = s => (s || '').replace(/\s+/g, '').replace(/−/g, '-').replace(/[.;,]+$/, '');
+  function parseKeys(tailLines, tables) {
+    const K = { mc: {}, tf: {}, short: {} }; let part = 'mc';
+    for (const raw of tailLines) {
+      const line = raw.replace(/[]/g, '');
+      const pm = line.match(PART); if (pm) { part = partType(pm[1], pm[2]); continue; }
+      for (const m of line.matchAll(/(?:câu\s*)?(\d{1,3})\s*[.:\-)]?\s*((?:[a-d]\s*\)?\s*[ĐđSs]\s*[,;]?\s*){4}|(?:[ĐđSs]\s*[,;]?\s*){4})(?![A-Za-zÀ-ỹ])/gi)) {
+        const v = m[2].replace(/[a-d]\s*\)/gi, '').match(/[ĐđSs]/g); if (v && v.length === 4) K.tf[+m[1]] = v.map(x => /đ/i.test(x));
       }
+      if (part === 'short') { for (const m of line.matchAll(/(?:câu\s*)?(\d{1,3})\s*[.:)]\s*([-−]?\d+(?:[.,]\d+)?(?:\/\d+)?)/gi)) K.short[+m[1]] = numStr(m[2]); continue; }
+      if (part === 'tf') continue;
+      for (const m of line.matchAll(/(?:câu\s*)?(\d{1,3})\s*[.:\-)]?\s*([A-D])(?![A-Za-zÀ-ỹ])/gi)) K.mc[+m[1]] = 'ABCD'.indexOf(m[2].toUpperCase());
     }
-    return key;
+    for (const t of tables) for (let r = 0; r < t.length; r++) {
+      for (let c = 0; c < t[r].length; c++) { const m = t[r][c].match(/^(?:câu\s*)?(\d+)\s*[.:\-)]?\s*([A-D])$/i); if (m) K.mc[+m[1]] = 'ABCD'.indexOf(m[2].toUpperCase()); }
+      if (r + 1 < t.length && t[r].every(x => /^(câu\s*)?\d+$|^$/i.test(x)) && t[r + 1].some(x => /^[A-D]$/.test(x)))
+        t[r].forEach((x, c) => { const n = parseInt(x.replace(/\D/g, '')); const a = (t[r + 1][c] || '').trim(); if (n && /^[A-D]$/.test(a)) K.mc[n] = 'ABCD'.indexOf(a); });
+      if (t[r].length >= 2) for (let c = 0; c + 1 < t[r].length; c++) { const n = t[r][c].match(/^(?:câu\s*)?(\d+)$/i), a = t[r][c + 1].trim(); if (n && /^[A-D]$/.test(a)) K.mc[+n[1]] = 'ABCD'.indexOf(a); }
+    }
+    return K;
+  }
+  function splitLabels(txt, re, letters) {
+    const hits = []; let m; re.lastIndex = 0;
+    while ((m = re.exec(txt))) { const before = (txt.slice(0, m.index).match(/\$/g) || []).length; if (before % 2 === 0) hits.push({ i: m.index + m[1].length, L: m[3].toUpperCase(), pre: m[2], post: m[4], end: m.index + m[0].length }); }
+    const first = letters[0], second = letters[1];
+    const bIdx = hits.findIndex(h => h.L === second); if (bIdx < 0) return null;
+    const aIdx = hits.slice(0, bIdx).map(h => h.L).lastIndexOf(first); if (aIdx < 0) return null;
+    const seq = [hits[aIdx]]; let k = aIdx + 1;
+    for (const L of letters.slice(1)) { while (k < hits.length && hits[k].L !== L) k++; if (k >= hits.length) return null; seq.push(hits[k]); k++; }
+    return seq.map((h, j) => ({ ...h, text: txt.slice(h.end, j < seq.length - 1 ? seq[j + 1].i : undefined) }));
   }
   function questions({ paras, keyTables }) {
-    const blocks = []; let cur = null, tail = '';
+    const blocks = []; let cur = null, part = 'mc', lesson = null, level = null; const tail = [];
+    const hasCau = paras.some(p => /^\s*[\uE000\uE001]*\s*câu\s*\d+/i.test(p.text));
+    const ST = hasCau ? START : /^\s*[\uE000\uE001]*\s*(?:câu|bài tập|bài)\s*(\d+)\s*[\uE000\uE001]*\s*[.:)]?/i;
     for (const p of paras) {
-      const m = p.text.match(START);
-      if (m) { cur = { n: +m[1], lines: [p.text.slice(m[0].length)], pics: [...p.pics] }; blocks.push(cur); continue; }
-      if (STOP.test(p.text)) { cur = null; tail += '\n' + p.text; continue; }
-      if (cur) { cur.lines.push(p.text); cur.pics.push(...p.pics); } else tail += '\n' + p.text;
+      const t = p.text; const plain = t.replace(/[\uE000\uE001]/g, '');
+      if (cur === 'stop') { tail.push(t); continue; }
+      const pm = plain.match(PART);
+      if (pm && !ST.test(plain)) { part = partType(pm[1], pm[2]); cur = null; continue; }
+      if (STOP.test(plain)) { cur = 'stop'; tail.push(t); continue; }
+      if (LEVEL_HEAD.test(plain)) { level = levelOf(plain); cur = null; continue; }
+      const lm = hasCau && plain.match(LESSON);
+      if (lm && !ST.test(plain) && plain.length < 140) { lesson = lm[1].replace(/\s+/g, ' ').trim(); level = null; cur = null; continue; }
+      const m = t.match(ST);
+      if (m) { cur = { n: +m[1], part, lesson, level, lines: [t.slice(m[0].length)], pics: [...p.pics] }; blocks.push(cur); continue; }
+      if (cur && cur !== 'stop') { cur.lines.push(t); cur.pics.push(...p.pics); }
     }
-    const key = keysFrom(tail.replace(/[]/g, ''), keyTables);
+    const K = parseKeys(tail, keyTables);
     const qs = []; let skipped = 0;
     for (const b of blocks) {
-      let txt = b.lines.join('\n');
-      let inline = null; const im = txt.match(/\n\s*[]*(?:đáp án|chọn|đa)\s*[:.]?\s*[]*([A-D])(?![a-zà-ỹ])[^\n]*$/i);
-      if (im) { inline = 'ABCD'.indexOf(im[1].toUpperCase()); txt = txt.slice(0, im.index); }
-      const re = /(^|\s)([]*)([A-D])([]*)\s*[.)]/g; const hits = [];
-      let m; while ((m = re.exec(txt))) { const dollarsBefore = (txt.slice(0, m.index).match(/\$/g) || []).length; if (dollarsBefore % 2 === 0) hits.push({ i: m.index + m[1].length, L: m[3], pre: m[2], post: m[4], end: m.index + m[0].length }); }
-      const bIdx = hits.findIndex(h => h.L === 'B'); if (bIdx < 0) { skipped++; continue; }
-      const aIdx = hits.slice(0, bIdx).map(h => h.L).lastIndexOf('A'); if (aIdx < 0) { skipped++; continue; }
-      const seq = [hits[aIdx]]; let need = 'BCD', k = aIdx + 1;
-      for (const L of need) { while (k < hits.length && hits[k].L !== L) k++; if (k >= hits.length) break; seq.push(hits[k]); k++; }
-      if (seq.length !== 4) { skipped++; continue; }
-      const opts = seq.map((h, j) => txt.slice(h.end, j < 3 ? seq[j + 1].i : undefined));
-      const marked = seq.map((h, j) => (h.pre + h.post + opts[j]).includes(MARK));
-      const bolds = seq.map(h => (h.pre + h.post).includes(BOLD));
-      let ans = inline ?? key[b.n] ?? -1;
-      if (ans < 0 && marked.filter(Boolean).length === 1) ans = marked.indexOf(true);
-      if (ans < 0 && bolds.filter(Boolean).length === 1) ans = bolds.indexOf(true);
-      const clean = s => s.replace(/[]/g, '').replace(/＄/g, '$').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
-      const q = clean(txt.slice(0, seq[0].i));
-      const o = opts.map(clean);
-      if (!q || o.some(x => !x && x !== '0')) { skipped++; continue; }
-      qs.push({ n: b.n, q, opts: o, ans, img: b.pics[0] || null });
+      let txt = b.lines.join('\n'); let lv = b.level;
+      const tag = txt.match(/^\s*[]*\s*[\(\[]\s*(NB|TH|VDC|VD|nhận biết|thông hiểu|vận dụng(?: cao)?)\s*[\)\]]\s*/i);
+      if (tag) { lv = levelOf(tag[1]); txt = txt.slice(tag[0].length); }
+      const base = { n: b.n, lesson: b.lesson, level: lv, img: b.pics[0] || null };
+      if (b.part === 'mc') {
+        let inline = null; const im = txt.match(/\n\s*[]*(?:đáp án|chọn|đa)\s*[:.]?\s*[]*([A-D])(?![a-zà-ỹ])[^\n]*$/i);
+        if (im) { inline = 'ABCD'.indexOf(im[1].toUpperCase()); txt = txt.slice(0, im.index); }
+        const seq = splitLabels(txt, /(^|\s)([]*)([A-D])([]*)\s*[.)]/g, ['A', 'B', 'C', 'D']);
+        if (!seq) { skipped++; continue; }
+        const marked = seq.map(h => (h.pre + h.post + h.text).includes(MARK)), bolds = seq.map(h => (h.pre + h.post).includes(BOLD));
+        let ans = inline ?? K.mc[b.n] ?? -1;
+        if (ans < 0 && marked.filter(Boolean).length === 1) ans = marked.indexOf(true);
+        if (ans < 0 && bolds.filter(Boolean).length === 1) ans = bolds.indexOf(true);
+        const q = clean(txt.slice(0, seq[0].i)), o = seq.map(h => clean(h.text));
+        if (!q || o.some(x => !x)) { skipped++; continue; }
+        qs.push({ ...base, type: 'mc', q, opts: o, ans });
+      } else if (b.part === 'tf') {
+        let key = K.tf[b.n] || null;
+        const im = txt.match(/\n\s*[]*(?:đáp án|đa)\s*[:.]?\s*((?:[a-d]\s*\)?\s*[ĐđSs][^\n,;]*[,;]?\s*){4})\s*$/i);
+        if (im) { const v = im[1].replace(/[a-d]\s*\)/gi, '').match(/(?:^|[\s,;])([ĐđSs])/g); if (v && v.length === 4) key = v.map(x => /đ/i.test(x)); txt = txt.slice(0, im.index); }
+        const seq = splitLabels(txt, /(^|\s)([]*)([a-d])([]*)\s*\)/g, ['A', 'B', 'C', 'D']);
+        if (!seq) { skipped++; continue; }
+        if (!key) { const mk = seq.map(h => (h.pre + h.post + h.text).includes(MARK)); if (mk.some(Boolean)) key = mk; }
+        const stm = seq.map(h => { const c = clean(h.text), r = c.replace(/\s*\(\s*(Đúng|Sai)\s*\)\s*$/i, ''); return r || c; });
+        const q = clean(txt.slice(0, seq[0].i));
+        if (stm.some(x => !x)) { skipped++; continue; }
+        qs.push({ ...base, type: 'tf', q, st: stm, tf: key });
+      } else {
+        let key = K.short[b.n] || null;
+        const im = txt.match(/\n?\s*[]*(?:đáp án|kết quả|đáp số|đs|trả lời)\s*[:.]?\s*[]*\s*([-−]?\d+(?:[.,]\d+)?)\s*[]*\s*\.?\s*$/i);
+        if (im) { key = numStr(im[1]); txt = txt.slice(0, im.index); }
+        const q = clean(txt); if (!q) { skipped++; continue; }
+        qs.push({ ...base, type: 'short', q, key });
+      }
     }
     return { qs, skipped, total: blocks.length };
   }
 
   // ---------- dán nhanh dạng chữ ----------
   function fromText(t) {
-    let lines = t.split('\n').map(x => x.replace(/^(\s*)\*\s*([A-D]\s*[.)])/, '$1' + MARK + '$2').replace(/(\s)\*([A-D]\s*[.)])/g, '$1' + MARK + '$2'));
+    let lines = t.split('\n').map(x => x.replace(/^(\s*)\*\s*([A-Da-d]\s*[.)])/, '$1' + MARK + '$2').replace(/(\s)\*([A-Da-d]\s*[.)])/g, '$1' + MARK + '$2'));
     { const out = []; let n = 0, fresh = true, prevOpt = false;
       for (const l of lines) {
         if (!l.trim()) { fresh = true; continue; }
-        const isOpt = /^\s*?[A-D]\s*[.)]/.test(l);
+        const isOpt = /^\s*?[A-Da-d]\s*[.)]/.test(l);
         if (START.test(l)) { n++; out.push(l); }
-        else if (!isOpt && (fresh || prevOpt) && !/^\s*(đáp án|chọn)/i.test(l)) out.push('Câu ' + (++n) + '. ' + l);
+        else if (PART.test(l) || LESSON.test(l) || LEVEL_HEAD.test(l)) { out.push(l); if (PART.test(l)) n = 0; }
+        else if (!isOpt && (fresh || prevOpt) && !/^\s*(đáp án|chọn|kết quả)/i.test(l)) out.push('Câu ' + (++n) + '. ' + l);
         else out.push(l);
         fresh = false; prevOpt = isOpt;
       }
@@ -705,46 +859,136 @@ if (typeof module !== 'undefined') module.exports = DOCX;
 <script>/* Kho câu hỏi mẫu (tự soạn). a = chỉ số đáp án đúng (0 = A). e = giải thích ngắn hiện khi mở đáp án. */
 const BANK = [
   // ---------- Lớp 10 ----------
-  { g: 10, t: 'Mệnh đề, tập hợp', q: 'Phủ định của mệnh đề $\\forall x\\in\\mathbb{R},\\ x^2+1>0$ là', o: ['$\\exists x\\in\\mathbb{R},\\ x^2+1<0$', '$\\exists x\\in\\mathbb{R},\\ x^2+1\\le 0$', '$\\forall x\\in\\mathbb{R},\\ x^2+1\\le 0$', '$\\exists x\\in\\mathbb{R},\\ x^2+1>0$'], a: 1, e: 'Đổi $\\forall$ thành $\\exists$ và đổi $>$ thành $\\le$.' },
-  { g: 10, t: 'Mệnh đề, tập hợp', q: 'Cho $A=[1;5)$ và $B=(3;7]$. Tập $A\\cap B$ là', o: ['$(3;5)$', '$[1;7]$', '$[3;5]$', '$(3;5]$'], a: 0, e: 'Phần chung từ 3 (không lấy, vì $3\\notin B$) đến 5 (không lấy, vì $5\\notin A$).' },
-  { g: 10, t: 'Mệnh đề, tập hợp', q: 'Tập hợp $\\{1;2;3\\}$ có bao nhiêu tập con?', o: ['6', '7', '8', '9'], a: 2, e: 'Tập có $n$ phần tử có $2^n$ tập con: $2^3=8$.' },
-  { g: 10, t: 'Hàm số bậc hai', q: 'Đỉnh của parabol $y=x^2-4x+3$ là', o: ['$(2;-1)$', '$(-2;15)$', '$(2;1)$', '$(4;3)$'], a: 0, e: '$x=-\\dfrac{b}{2a}=2$, $y(2)=4-8+3=-1$.' },
-  { g: 10, t: 'Hàm số bậc hai', q: 'Tập xác định của hàm số $y=\\sqrt{x-2}$ là', o: ['$(2;+\\infty)$', '$[2;+\\infty)$', '$(-\\infty;2]$', '$\\mathbb{R}$'], a: 1, e: 'Cần $x-2\\ge 0$, tức $x\\ge 2$.' },
-  { g: 10, t: 'Bất phương trình bậc hai', q: 'Tập nghiệm của bất phương trình $x^2-5x+6\\le 0$ là', o: ['$[2;3]$', '$(2;3)$', '$(-\\infty;2]\\cup[3;+\\infty)$', '$[-3;-2]$'], a: 0, e: 'Hai nghiệm 2 và 3; tam thức không dương ở giữa hai nghiệm.' },
-  { g: 10, t: 'Hệ thức lượng', q: 'Tam giác $ABC$ có $a=7,\\ b=5,\\ c=3$. Góc $A$ bằng', o: ['$60^\\circ$', '$90^\\circ$', '$120^\\circ$', '$150^\\circ$'], a: 2, e: '$\\cos A=\\dfrac{b^2+c^2-a^2}{2bc}=\\dfrac{25+9-49}{30}=-\\dfrac12$.' },
-  { g: 10, t: 'Hệ thức lượng', q: 'Tam giác $ABC$ có $a=6$ và $\\widehat{A}=30^\\circ$. Bán kính đường tròn ngoại tiếp $R$ bằng', o: ['3', '6', '12', '$3\\sqrt3$'], a: 1, e: '$R=\\dfrac{a}{2\\sin A}=\\dfrac{6}{2\\cdot\\frac12}=6$.' },
-  { g: 10, t: 'Vectơ', q: 'Cho hình bình hành $ABCD$. Khẳng định nào đúng?', o: ['$\\overrightarrow{AB}=\\overrightarrow{CD}$', '$\\overrightarrow{AB}+\\overrightarrow{AD}=\\overrightarrow{AC}$', '$\\overrightarrow{AB}-\\overrightarrow{AD}=\\overrightarrow{AC}$', '$\\overrightarrow{AC}=\\overrightarrow{BD}$'], a: 1, e: 'Quy tắc hình bình hành.' },
-  { g: 10, t: 'Vectơ', q: 'Cho $\\vec a=(1;2)$ và $\\vec b=(3;-1)$. Tích vô hướng $\\vec a\\cdot\\vec b$ bằng', o: ['1', '5', '$-1$', '7'], a: 0, e: '$1\\cdot3+2\\cdot(-1)=1$.' },
-  { g: 10, t: 'Phương trình đường thẳng', q: 'Đường thẳng đi qua $A(1;2)$ và có vectơ pháp tuyến $\\vec n=(2;-1)$ có phương trình', o: ['$2x-y=0$', '$2x-y+3=0$', '$x+2y-5=0$', '$2x+y-4=0$'], a: 0, e: '$2(x-1)-(y-2)=0\\Leftrightarrow 2x-y=0$.' },
-  { g: 10, t: 'Thống kê, xác suất', q: 'Số trung bình của mẫu số liệu $2;\\ 4;\\ 6;\\ 8;\\ 10$ là', o: ['5', '6', '7', '30'], a: 1, e: '$\\dfrac{2+4+6+8+10}{5}=6$.' },
-  { g: 10, t: 'Thống kê, xác suất', q: 'Gieo một đồng xu cân đối hai lần. Xác suất để cả hai lần đều xuất hiện mặt sấp là', o: ['$\\dfrac12$', '$\\dfrac13$', '$\\dfrac14$', '$\\dfrac34$'], a: 2, e: 'Có 4 kết quả đồng khả năng, chỉ 1 kết quả SS.' },
+  { l: 'Bài 1. Mệnh đề', lv: 'th', g: 10, t: 'Mệnh đề, tập hợp', q: 'Phủ định của mệnh đề $\\forall x\\in\\mathbb{R},\\ x^2+1>0$ là', o: ['$\\exists x\\in\\mathbb{R},\\ x^2+1<0$', '$\\exists x\\in\\mathbb{R},\\ x^2+1\\le 0$', '$\\forall x\\in\\mathbb{R},\\ x^2+1\\le 0$', '$\\exists x\\in\\mathbb{R},\\ x^2+1>0$'], a: 1, e: 'Đổi $\\forall$ thành $\\exists$ và đổi $>$ thành $\\le$.' },
+  { l: 'Bài 2. Tập hợp và các phép toán trên tập hợp', lv: 'th', g: 10, t: 'Mệnh đề, tập hợp', q: 'Cho $A=[1;5)$ và $B=(3;7]$. Tập $A\\cap B$ là', o: ['$(3;5)$', '$[1;7]$', '$[3;5]$', '$(3;5]$'], a: 0, e: 'Phần chung từ 3 (không lấy, vì $3\\notin B$) đến 5 (không lấy, vì $5\\notin A$).' },
+  { l: 'Bài 2. Tập hợp và các phép toán trên tập hợp', lv: 'nb', g: 10, t: 'Mệnh đề, tập hợp', q: 'Tập hợp $\\{1;2;3\\}$ có bao nhiêu tập con?', o: ['6', '7', '8', '9'], a: 2, e: 'Tập có $n$ phần tử có $2^n$ tập con: $2^3=8$.' },
+  { l: 'Bài 16. Hàm số bậc hai', lv: 'th', g: 10, t: 'Hàm số bậc hai', q: 'Đỉnh của parabol $y=x^2-4x+3$ là', o: ['$(2;-1)$', '$(-2;15)$', '$(2;1)$', '$(4;3)$'], a: 0, e: '$x=-\\dfrac{b}{2a}=2$, $y(2)=4-8+3=-1$.' },
+  { l: 'Bài 15. Hàm số', lv: 'nb', g: 10, t: 'Hàm số bậc hai', q: 'Tập xác định của hàm số $y=\\sqrt{x-2}$ là', o: ['$(2;+\\infty)$', '$[2;+\\infty)$', '$(-\\infty;2]$', '$\\mathbb{R}$'], a: 1, e: 'Cần $x-2\\ge 0$, tức $x\\ge 2$.' },
+  { l: 'Bài 17. Dấu của tam thức bậc hai', lv: 'th', g: 10, t: 'Bất phương trình bậc hai', q: 'Tập nghiệm của bất phương trình $x^2-5x+6\\le 0$ là', o: ['$[2;3]$', '$(2;3)$', '$(-\\infty;2]\\cup[3;+\\infty)$', '$[-3;-2]$'], a: 0, e: 'Hai nghiệm 2 và 3; tam thức không dương ở giữa hai nghiệm.' },
+  { l: 'Bài 6. Hệ thức lượng trong tam giác', lv: 'vd', g: 10, t: 'Hệ thức lượng', q: 'Tam giác $ABC$ có $a=7,\\ b=5,\\ c=3$. Góc $A$ bằng', o: ['$60^\\circ$', '$90^\\circ$', '$120^\\circ$', '$150^\\circ$'], a: 2, e: '$\\cos A=\\dfrac{b^2+c^2-a^2}{2bc}=\\dfrac{25+9-49}{30}=-\\dfrac12$.' },
+  { l: 'Bài 6. Hệ thức lượng trong tam giác', lv: 'th', g: 10, t: 'Hệ thức lượng', q: 'Tam giác $ABC$ có $a=6$ và $\\widehat{A}=30^\\circ$. Bán kính đường tròn ngoại tiếp $R$ bằng', o: ['3', '6', '12', '$3\\sqrt3$'], a: 1, e: '$R=\\dfrac{a}{2\\sin A}=\\dfrac{6}{2\\cdot\\frac12}=6$.' },
+  { l: 'Bài 8. Tổng và hiệu của hai vectơ', lv: 'nb', g: 10, t: 'Vectơ', q: 'Cho hình bình hành $ABCD$. Khẳng định nào đúng?', o: ['$\\overrightarrow{AB}=\\overrightarrow{CD}$', '$\\overrightarrow{AB}+\\overrightarrow{AD}=\\overrightarrow{AC}$', '$\\overrightarrow{AB}-\\overrightarrow{AD}=\\overrightarrow{AC}$', '$\\overrightarrow{AC}=\\overrightarrow{BD}$'], a: 1, e: 'Quy tắc hình bình hành.' },
+  { l: 'Bài 11. Tích vô hướng của hai vectơ', lv: 'th', g: 10, t: 'Vectơ', q: 'Cho $\\vec a=(1;2)$ và $\\vec b=(3;-1)$. Tích vô hướng $\\vec a\\cdot\\vec b$ bằng', o: ['1', '5', '$-1$', '7'], a: 0, e: '$1\\cdot3+2\\cdot(-1)=1$.' },
+  { l: 'Bài 19. Phương trình đường thẳng', lv: 'th', g: 10, t: 'Phương trình đường thẳng', q: 'Đường thẳng đi qua $A(1;2)$ và có vectơ pháp tuyến $\\vec n=(2;-1)$ có phương trình', o: ['$2x-y=0$', '$2x-y+3=0$', '$x+2y-5=0$', '$2x+y-4=0$'], a: 0, e: '$2(x-1)-(y-2)=0\\Leftrightarrow 2x-y=0$.' },
+  { l: 'Bài 13. Các số đặc trưng đo xu thế trung tâm', lv: 'nb', g: 10, t: 'Thống kê, xác suất', q: 'Số trung bình của mẫu số liệu $2;\\ 4;\\ 6;\\ 8;\\ 10$ là', o: ['5', '6', '7', '30'], a: 1, e: '$\\dfrac{2+4+6+8+10}{5}=6$.' },
+  { l: 'Bài 26. Biến cố và định nghĩa cổ điển của xác suất', lv: 'th', g: 10, t: 'Thống kê, xác suất', q: 'Gieo một đồng xu cân đối hai lần. Xác suất để cả hai lần đều xuất hiện mặt sấp là', o: ['$\\dfrac12$', '$\\dfrac13$', '$\\dfrac14$', '$\\dfrac34$'], a: 2, e: 'Có 4 kết quả đồng khả năng, chỉ 1 kết quả SS.' },
   // ---------- Lớp 11 ----------
-  { g: 11, t: 'Lượng giác', q: 'Giá trị của $\\sin\\dfrac{\\pi}{6}$ là', o: ['$\\dfrac12$', '$\\dfrac{\\sqrt3}{2}$', '$\\dfrac{\\sqrt2}{2}$', '1'], a: 0 },
-  { g: 11, t: 'Lượng giác', q: 'Góc $135^\\circ$ đổi sang radian bằng', o: ['$\\dfrac{\\pi}{4}$', '$\\dfrac{2\\pi}{3}$', '$\\dfrac{3\\pi}{4}$', '$\\dfrac{5\\pi}{6}$'], a: 2, e: '$135\\cdot\\dfrac{\\pi}{180}=\\dfrac{3\\pi}{4}$.' },
-  { g: 11, t: 'Lượng giác', q: 'Nghiệm của phương trình $\\sin x=0$ là', o: ['$x=k\\pi$', '$x=\\dfrac{\\pi}{2}+k\\pi$', '$x=k2\\pi$', '$x=\\dfrac{\\pi}{2}+k2\\pi$'], a: 0, e: 'Với $k\\in\\mathbb{Z}$.' },
-  { g: 11, t: 'Lượng giác', q: 'Chu kì tuần hoàn của hàm số $y=\\tan x$ là', o: ['$\\pi$', '$2\\pi$', '$\\dfrac{\\pi}{2}$', '$4\\pi$'], a: 0 },
-  { g: 11, t: 'Dãy số', q: 'Cấp số cộng có $u_1=3$ và công sai $d=2$. Số hạng $u_{10}$ bằng', o: ['21', '23', '19', '20'], a: 0, e: '$u_{10}=u_1+9d=3+18=21$.' },
-  { g: 11, t: 'Dãy số', q: 'Cấp số nhân có $u_1=2$ và công bội $q=3$. Số hạng $u_4$ bằng', o: ['54', '162', '18', '24'], a: 0, e: '$u_4=u_1q^3=2\\cdot27=54$.' },
-  { g: 11, t: 'Giới hạn', q: '$\\lim\\dfrac{2n+1}{n-3}$ bằng', o: ['2', '$-\\dfrac13$', '1', '$+\\infty$'], a: 0, e: 'Chia cả tử và mẫu cho $n$.' },
-  { g: 11, t: 'Giới hạn', q: '$\\lim\\limits_{x\\to2}\\dfrac{x^2-4}{x-2}$ bằng', o: ['0', '2', '4', 'Không tồn tại'], a: 2, e: '$\\dfrac{x^2-4}{x-2}=x+2\\to4$.' },
-  { g: 11, t: 'Đạo hàm', q: 'Đạo hàm của hàm số $y=x^3-2x$ là', o: ["$y'=3x^2-2$", "$y'=3x^2$", "$y'=x^2-2$", "$y'=3x-2$"], a: 0 },
-  { g: 11, t: 'Mũ và lôgarit', q: '$\\log_2 8$ bằng', o: ['3', '4', '2', '8'], a: 0, e: '$2^3=8$.' },
-  { g: 11, t: 'Mũ và lôgarit', q: 'Tập xác định của hàm số $y=\\log_3(x-1)$ là', o: ['$(1;+\\infty)$', '$[1;+\\infty)$', '$(0;+\\infty)$', '$\\mathbb{R}$'], a: 0, e: 'Cần $x-1>0$.' },
-  { g: 11, t: 'Hình học không gian', q: 'Cho hình chóp $S.ABCD$ có đáy là hình bình hành. Giao tuyến của $(SAB)$ và $(SCD)$ là đường thẳng', o: ['đi qua $S$ và song song với $AD$', 'đi qua $S$ và song song với $AB$', '$SO$ với $O$ là tâm đáy', '$SA$'], a: 1, e: '$AB\\parallel CD$, $AB\\subset(SAB)$, $CD\\subset(SCD)$ nên giao tuyến qua $S$ song song $AB$.' },
-  { g: 11, t: 'Hình học không gian', q: 'Hình chóp $S.ABCD$ có đáy là hình vuông và $SA\\perp(ABCD)$. Đường thẳng $BC$ vuông góc với mặt phẳng', o: ['$(SAB)$', '$(SAC)$', '$(SAD)$', '$(SCD)$'], a: 0, e: '$BC\\perp AB$ và $BC\\perp SA$.' },
+  { l: 'Bài 1. Giá trị lượng giác của góc lượng giác', lv: 'nb', g: 11, t: 'Lượng giác', q: 'Giá trị của $\\sin\\dfrac{\\pi}{6}$ là', o: ['$\\dfrac12$', '$\\dfrac{\\sqrt3}{2}$', '$\\dfrac{\\sqrt2}{2}$', '1'], a: 0 },
+  { l: 'Bài 1. Giá trị lượng giác của góc lượng giác', lv: 'nb', g: 11, t: 'Lượng giác', q: 'Góc $135^\\circ$ đổi sang radian bằng', o: ['$\\dfrac{\\pi}{4}$', '$\\dfrac{2\\pi}{3}$', '$\\dfrac{3\\pi}{4}$', '$\\dfrac{5\\pi}{6}$'], a: 2, e: '$135\\cdot\\dfrac{\\pi}{180}=\\dfrac{3\\pi}{4}$.' },
+  { l: 'Bài 4. Phương trình lượng giác cơ bản', lv: 'nb', g: 11, t: 'Lượng giác', q: 'Nghiệm của phương trình $\\sin x=0$ là', o: ['$x=k\\pi$', '$x=\\dfrac{\\pi}{2}+k\\pi$', '$x=k2\\pi$', '$x=\\dfrac{\\pi}{2}+k2\\pi$'], a: 0, e: 'Với $k\\in\\mathbb{Z}$.' },
+  { l: 'Bài 3. Hàm số lượng giác', lv: 'nb', g: 11, t: 'Lượng giác', q: 'Chu kì tuần hoàn của hàm số $y=\\tan x$ là', o: ['$\\pi$', '$2\\pi$', '$\\dfrac{\\pi}{2}$', '$4\\pi$'], a: 0 },
+  { l: 'Bài 6. Cấp số cộng', lv: 'th', g: 11, t: 'Dãy số', q: 'Cấp số cộng có $u_1=3$ và công sai $d=2$. Số hạng $u_{10}$ bằng', o: ['21', '23', '19', '20'], a: 0, e: '$u_{10}=u_1+9d=3+18=21$.' },
+  { l: 'Bài 7. Cấp số nhân', lv: 'th', g: 11, t: 'Dãy số', q: 'Cấp số nhân có $u_1=2$ và công bội $q=3$. Số hạng $u_4$ bằng', o: ['54', '162', '18', '24'], a: 0, e: '$u_4=u_1q^3=2\\cdot27=54$.' },
+  { l: 'Bài 15. Giới hạn của dãy số', lv: 'th', g: 11, t: 'Giới hạn', q: '$\\lim\\dfrac{2n+1}{n-3}$ bằng', o: ['2', '$-\\dfrac13$', '1', '$+\\infty$'], a: 0, e: 'Chia cả tử và mẫu cho $n$.' },
+  { l: 'Bài 16. Giới hạn của hàm số', lv: 'th', g: 11, t: 'Giới hạn', q: '$\\lim\\limits_{x\\to2}\\dfrac{x^2-4}{x-2}$ bằng', o: ['0', '2', '4', 'Không tồn tại'], a: 2, e: '$\\dfrac{x^2-4}{x-2}=x+2\\to4$.' },
+  { l: 'Bài 32. Các quy tắc tính đạo hàm', lv: 'nb', g: 11, t: 'Đạo hàm', q: 'Đạo hàm của hàm số $y=x^3-2x$ là', o: ["$y'=3x^2-2$", "$y'=3x^2$", "$y'=x^2-2$", "$y'=3x-2$"], a: 0 },
+  { l: 'Bài 19. Lôgarit', lv: 'nb', g: 11, t: 'Mũ và lôgarit', q: '$\\log_2 8$ bằng', o: ['3', '4', '2', '8'], a: 0, e: '$2^3=8$.' },
+  { l: 'Bài 20. Hàm số mũ và hàm số lôgarit', lv: 'nb', g: 11, t: 'Mũ và lôgarit', q: 'Tập xác định của hàm số $y=\\log_3(x-1)$ là', o: ['$(1;+\\infty)$', '$[1;+\\infty)$', '$(0;+\\infty)$', '$\\mathbb{R}$'], a: 0, e: 'Cần $x-1>0$.' },
+  { l: 'Bài 10. Đường thẳng và mặt phẳng trong không gian', lv: 'th', g: 11, t: 'Hình học không gian', q: 'Cho hình chóp $S.ABCD$ có đáy là hình bình hành. Giao tuyến của $(SAB)$ và $(SCD)$ là đường thẳng', o: ['đi qua $S$ và song song với $AD$', 'đi qua $S$ và song song với $AB$', '$SO$ với $O$ là tâm đáy', '$SA$'], a: 1, e: '$AB\\parallel CD$, $AB\\subset(SAB)$, $CD\\subset(SCD)$ nên giao tuyến qua $S$ song song $AB$.' },
+  { l: 'Bài 23. Đường thẳng vuông góc với mặt phẳng', lv: 'th', g: 11, t: 'Hình học không gian', q: 'Hình chóp $S.ABCD$ có đáy là hình vuông và $SA\\perp(ABCD)$. Đường thẳng $BC$ vuông góc với mặt phẳng', o: ['$(SAB)$', '$(SAC)$', '$(SAD)$', '$(SCD)$'], a: 0, e: '$BC\\perp AB$ và $BC\\perp SA$.' },
   // ---------- Lớp 12 ----------
-  { g: 12, t: 'Ứng dụng đạo hàm', q: 'Hàm số $y=x^3-3x$ đồng biến trên khoảng nào?', o: ['$(-1;1)$', '$(1;+\\infty)$', '$(-\\infty;1)$', '$(0;2)$'], a: 1, e: "$y'=3x^2-3>0\\Leftrightarrow x<-1$ hoặc $x>1$." },
-  { g: 12, t: 'Ứng dụng đạo hàm', q: 'Hàm số $y=x^3-3x^2+1$ đạt cực đại tại', o: ['$x=0$', '$x=2$', '$x=1$', '$x=-1$'], a: 0, e: "$y'=3x^2-6x$ đổi dấu từ $+$ sang $-$ khi qua $x=0$." },
-  { g: 12, t: 'Ứng dụng đạo hàm', q: 'Giá trị lớn nhất của hàm số $y=-x^2+4x$ trên đoạn $[0;3]$ là', o: ['4', '3', '0', '5'], a: 0, e: 'Đạt tại $x=2$.' },
-  { g: 12, t: 'Ứng dụng đạo hàm', q: 'Tiệm cận ngang của đồ thị hàm số $y=\\dfrac{2x+1}{x-1}$ là', o: ['$y=2$', '$y=1$', '$x=1$', '$y=-1$'], a: 0 },
-  { g: 12, t: 'Nguyên hàm, tích phân', q: '$\\displaystyle\\int 2x\\,dx$ bằng', o: ['$x^2+C$', '$2x^2+C$', '$\\dfrac{x^2}{2}+C$', '$2+C$'], a: 0 },
-  { g: 12, t: 'Nguyên hàm, tích phân', q: '$\\displaystyle\\int_0^1 3x^2\\,dx$ bằng', o: ['1', '3', '$\\dfrac13$', '0'], a: 0, e: '$\\left.x^3\\right|_0^1=1$.' },
-  { g: 12, t: 'Toạ độ Oxyz', q: 'Trong không gian $Oxyz$, khoảng cách từ $O$ đến điểm $A(1;2;2)$ bằng', o: ['3', '5', '$\\sqrt5$', '9'], a: 0, e: '$\\sqrt{1+4+4}=3$.' },
-  { g: 12, t: 'Toạ độ Oxyz', q: 'Cho $\\vec a=(1;0;-1)$ và $\\vec b=(2;1;2)$. Tích vô hướng $\\vec a\\cdot\\vec b$ bằng', o: ['0', '4', '$-1$', '2'], a: 0, e: '$2+0-2=0$: hai vectơ vuông góc.' },
-  { g: 12, t: 'Thống kê, xác suất', q: 'Mẫu số liệu ghép nhóm gồm các nhóm $[10;20),\\ [20;30),\\ [30;40)$ có khoảng biến thiên bằng', o: ['30', '40', '10', '20'], a: 0, e: '$40-10=30$.' },
-  { g: 12, t: 'Thống kê, xác suất', q: 'Cho $P(A)=0{,}5$ và $P(A\\cap B)=0{,}2$. Xác suất $P(B\\mid A)$ bằng', o: ['0,4', '0,1', '0,7', '0,25'], a: 0, e: '$P(B\\mid A)=\\dfrac{P(A\\cap B)}{P(A)}=\\dfrac{0{,}2}{0{,}5}$.' },
+  { l: 'Bài 1. Tính đơn điệu và cực trị của hàm số', lv: 'th', g: 12, t: 'Ứng dụng đạo hàm', q: 'Hàm số $y=x^3-3x$ đồng biến trên khoảng nào?', o: ['$(-1;1)$', '$(1;+\\infty)$', '$(-\\infty;1)$', '$(0;2)$'], a: 1, e: "$y'=3x^2-3>0\\Leftrightarrow x<-1$ hoặc $x>1$." },
+  { l: 'Bài 1. Tính đơn điệu và cực trị của hàm số', lv: 'th', g: 12, t: 'Ứng dụng đạo hàm', q: 'Hàm số $y=x^3-3x^2+1$ đạt cực đại tại', o: ['$x=0$', '$x=2$', '$x=1$', '$x=-1$'], a: 0, e: "$y'=3x^2-6x$ đổi dấu từ $+$ sang $-$ khi qua $x=0$." },
+  { l: 'Bài 2. Giá trị lớn nhất và giá trị nhỏ nhất của hàm số', lv: 'th', g: 12, t: 'Ứng dụng đạo hàm', q: 'Giá trị lớn nhất của hàm số $y=-x^2+4x$ trên đoạn $[0;3]$ là', o: ['4', '3', '0', '5'], a: 0, e: 'Đạt tại $x=2$.' },
+  { l: 'Bài 3. Đường tiệm cận của đồ thị hàm số', lv: 'nb', g: 12, t: 'Ứng dụng đạo hàm', q: 'Tiệm cận ngang của đồ thị hàm số $y=\\dfrac{2x+1}{x-1}$ là', o: ['$y=2$', '$y=1$', '$x=1$', '$y=-1$'], a: 0 },
+  { l: 'Bài 11. Nguyên hàm', lv: 'nb', g: 12, t: 'Nguyên hàm, tích phân', q: '$\\displaystyle\\int 2x\\,dx$ bằng', o: ['$x^2+C$', '$2x^2+C$', '$\\dfrac{x^2}{2}+C$', '$2+C$'], a: 0 },
+  { l: 'Bài 12. Tích phân', lv: 'th', g: 12, t: 'Nguyên hàm, tích phân', q: '$\\displaystyle\\int_0^1 3x^2\\,dx$ bằng', o: ['1', '3', '$\\dfrac13$', '0'], a: 0, e: '$\\left.x^3\\right|_0^1=1$.' },
+  { l: 'Bài 8. Biểu thức toạ độ của các phép toán vectơ', lv: 'nb', g: 12, t: 'Toạ độ Oxyz', q: 'Trong không gian $Oxyz$, khoảng cách từ $O$ đến điểm $A(1;2;2)$ bằng', o: ['3', '5', '$\\sqrt5$', '9'], a: 0, e: '$\\sqrt{1+4+4}=3$.' },
+  { l: 'Bài 8. Biểu thức toạ độ của các phép toán vectơ', lv: 'nb', g: 12, t: 'Toạ độ Oxyz', q: 'Cho $\\vec a=(1;0;-1)$ và $\\vec b=(2;1;2)$. Tích vô hướng $\\vec a\\cdot\\vec b$ bằng', o: ['0', '4', '$-1$', '2'], a: 0, e: '$2+0-2=0$: hai vectơ vuông góc.' },
+  { l: 'Bài 9. Khoảng biến thiên và khoảng tứ phân vị', lv: 'nb', g: 12, t: 'Thống kê, xác suất', q: 'Mẫu số liệu ghép nhóm gồm các nhóm $[10;20),\\ [20;30),\\ [30;40)$ có khoảng biến thiên bằng', o: ['30', '40', '10', '20'], a: 0, e: '$40-10=30$.' },
+  { l: 'Bài 18. Xác suất có điều kiện', lv: 'th', g: 12, t: 'Thống kê, xác suất', q: 'Cho $P(A)=0{,}5$ và $P(A\\cap B)=0{,}2$. Xác suất $P(B\\mid A)$ bằng', o: ['0,4', '0,1', '0,7', '0,25'], a: 0, e: '$P(B\\mid A)=\\dfrac{P(A\\cap B)}{P(A)}=\\dfrac{0{,}2}{0{,}5}$.' },
+  // ---------- Đúng/Sai (Phần II) ----------
+  { type: 'tf', l: 'Bài 16. Hàm số bậc hai', lv: 'th', g: 10, t: 'Hàm số bậc hai', q: 'Cho hàm số $y=x^2-4x+3$.', s: ['Đồ thị có trục đối xứng là đường thẳng $x=2$.', 'Hàm số đồng biến trên khoảng $(-\\infty;2)$.', 'Đồ thị cắt trục hoành tại hai điểm có hoành độ $1$ và $3$.', 'Giá trị nhỏ nhất của hàm số bằng $-2$.'], tf: [true, false, true, false], e: 'Hàm số nghịch biến trên $(-\\infty;2)$; giá trị nhỏ nhất là $y(2)=-1$.' },
+  { type: 'tf', l: 'Bài 6. Cấp số cộng', lv: 'th', g: 11, t: 'Dãy số', q: 'Cho cấp số cộng $(u_n)$ có $u_1=2$ và công sai $d=3$.', s: ['$u_2=5$.', '$u_5=14$.', 'Số hạng tổng quát là $u_n=3n-1$.', 'Tổng 5 số hạng đầu $S_5=35$.'], tf: [true, true, true, false], e: '$S_5=\\dfrac{5}{2}(2u_1+4d)=40$.' },
+  { type: 'tf', l: 'Bài 1. Tính đơn điệu và cực trị của hàm số', lv: 'vd', g: 12, t: 'Ứng dụng đạo hàm', q: 'Cho hàm số $y=x^3-3x+1$.', s: ["$y'=3x^2-3$.", 'Hàm số có hai điểm cực trị.', 'Giá trị cực đại của hàm số bằng $3$.', 'Hàm số nghịch biến trên khoảng $(0;2)$.'], tf: [true, true, true, false], e: 'Hàm số nghịch biến trên $(-1;1)$ và đồng biến trên $(1;+\\infty)$.' },
+  { type: 'tf', l: 'Bài 18. Xác suất có điều kiện', lv: 'vd', g: 12, t: 'Thống kê, xác suất', q: 'Một hộp có 3 viên bi đỏ và 2 viên bi xanh. Lấy ngẫu nhiên lần lượt 2 viên, không hoàn lại. Gọi $A$: “lần 1 lấy được bi đỏ”, $B$: “lần 2 lấy được bi đỏ”.', s: ['$P(A)=\\dfrac35$.', '$P(B\\mid A)=\\dfrac12$.', '$P(A\\cap B)=\\dfrac{3}{10}$.', '$P(B)=\\dfrac25$.'], tf: [true, true, true, false], e: '$P(B)=\\dfrac35\\cdot\\dfrac24+\\dfrac25\\cdot\\dfrac34=\\dfrac35$.' },
+  // ---------- Trả lời ngắn (Phần III) ----------
+  { type: 'short', l: 'Bài 6. Hệ thức lượng trong tam giác', lv: 'vd', g: 10, t: 'Hệ thức lượng', q: 'Tam giác $ABC$ có $AB=5$, $AC=8$ và $\\widehat{A}=60^\\circ$. Tính độ dài cạnh $BC$.', k: '7', e: '$BC^2=25+64-2\\cdot5\\cdot8\\cdot\\frac12=49$.' },
+  { type: 'short', l: 'Bài 26. Biến cố và định nghĩa cổ điển của xác suất', lv: 'vd', g: 10, t: 'Thống kê, xác suất', q: 'Gieo hai con xúc xắc cân đối. Tính xác suất để tổng số chấm bằng 7 (làm tròn đến hàng phần trăm).', k: '0,17', e: 'Có 6 kết quả thuận lợi trong 36: $\\dfrac{6}{36}\\approx0{,}17$.' },
+  { type: 'short', l: 'Bài 7. Cấp số nhân', lv: 'th', g: 11, t: 'Dãy số', q: 'Cấp số nhân có $u_1=3$ và công bội $q=2$. Tính tổng 5 số hạng đầu $S_5$.', k: '93', e: '$S_5=3\\cdot\\dfrac{2^5-1}{2-1}=93$.' },
+  { type: 'short', l: 'Bài 12. Tích phân', lv: 'th', g: 12, t: 'Nguyên hàm, tích phân', q: 'Tính $\\displaystyle\\int_0^2(2x+1)\\,dx$.', k: '6', e: '$\\left.(x^2+x)\\right|_0^2=6$.' },
+  { type: 'short', l: 'Bài 8. Biểu thức toạ độ của các phép toán vectơ', lv: 'vd', g: 12, t: 'Toạ độ Oxyz', q: 'Trong không gian $Oxyz$, cho $A(1;2;3)$ và $B(3;0;1)$. Tính độ dài $AB$ (làm tròn đến hàng phần trăm).', k: '3,46', e: '$AB=\\sqrt{4+4+4}=\\sqrt{12}\\approx3{,}46$.' },
 ];
 if (typeof module !== 'undefined') module.exports = BANK;
+</script>
+<script>/* ===== Lưu trữ trên máy thầy cô: lớp học, ngân hàng câu hỏi, kết quả từng buổi ===== */
+const STORE = (() => {
+  const KEY = 'dtt.data.v1';
+  const empty = () => ({ v: 1, classes: [], sets: [], sessions: [] });
+  let D = (() => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && x.v === 1 ? x : empty(); } catch (e) { return empty(); } })();
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  let lastErr = '';
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(D)); lastErr = ''; return true; }
+    catch (e) { // đầy bộ nhớ: bỏ hình trong các bộ câu hỏi rồi thử lại
+      let stripped = false; D.sets.forEach(s => s.qs.forEach(q => { if (q.img) { q.img = null; stripped = true; } }));
+      try { localStorage.setItem(KEY, JSON.stringify(D)); lastErr = stripped ? 'Bộ nhớ trình duyệt đầy nên hình trong câu hỏi không được lưu lại.' : ''; return true; }
+      catch (e2) { lastErr = 'Không lưu được: bộ nhớ trình duyệt đã đầy. Hãy sao lưu rồi xoá bớt dữ liệu cũ.'; return false; }
+    }
+  }
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+  // ---------- lớp học ----------
+  function parseRoster(text) {
+    const out = []; let auto = 0;
+    for (let line of String(text || '').split(/\r?\n/)) {
+      line = line.replace(/ /g, ' ').trim(); if (!line) continue;
+      const cells = line.split(/\t|;|\s{2,}/).map(x => x.trim()).filter(Boolean);
+      if (cells.length && /^(stt|tt|số thứ tự|họ|họ và tên|họ tên|tên)$/i.test(cells[0])) continue;
+      let no = null, name = '';
+      if (cells.length >= 2 && /^\d{1,3}$/.test(cells[0])) { no = +cells[0]; name = cells.slice(1).filter(c => !/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(c) && !/^(nam|nữ)$/i.test(c)).slice(0, 2).join(' '); }
+      else { const m = line.match(/^(\d{1,3})\s*[.)\-:]?\s+(.+)$/); if (m) { no = +m[1]; name = m[2]; } else name = cells.join(' '); }
+      name = name.replace(/\s+/g, ' ').replace(/[<>]/g, '').trim().slice(0, 40); if (!name) continue;
+      if (no == null || out.some(s => s.no === no)) { no = Math.max(auto, ...out.map(s => s.no), 0) + 1; }
+      auto = Math.max(auto, no); out.push({ no, name });
+    }
+    return out;
+  }
+  const classes = () => D.classes;
+  function saveClass(c) { if (!c.id) { c.id = uid(); D.classes.push(c); } else { const i = D.classes.findIndex(x => x.id === c.id); if (i >= 0) D.classes[i] = c; else D.classes.push(c); } save(); return c; }
+  function delClass(id) { D.classes = D.classes.filter(c => c.id !== id); D.sessions = D.sessions.filter(s => s.classId !== id); save(); }
+  const getClass = id => D.classes.find(c => c.id === id) || null;
+
+  // ---------- ngân hàng câu hỏi ----------
+  const sets = () => D.sets;
+  function saveSet(s) { if (!s.id) { s.id = uid(); s.created = today(); D.sets.push(s); } else { const i = D.sets.findIndex(x => x.id === s.id); if (i >= 0) D.sets[i] = s; else D.sets.push(s); } s.qs.forEach((q, j) => { q.id = q.id || ('s' + s.id + '-' + j + '-' + Math.random().toString(36).slice(2, 5)); }); return save() ? s : null; }
+  function delSet(id) { D.sets = D.sets.filter(s => s.id !== id); save(); }
+
+  // ---------- kết quả ----------
+  function addSession(s) { s.id = uid(); s.date = today(); D.sessions.push(s); save(); return s; }
+  const sessions = cid => D.sessions.filter(s => !cid || s.classId === cid);
+  function delSession(id) { D.sessions = D.sessions.filter(s => s.id !== id); save(); }
+
+  // thống kê theo lớp: mỗi bài → từng học sinh (tốt nhất, số lần), theo mức độ, câu khó
+  function stats(cid) {
+    const L = new Map();
+    for (const s of sessions(cid)) {
+      const by = new Map(); s.qs.forEach((q, i) => { const k = q.lesson || 'Chưa gắn bài'; if (!by.has(k)) by.set(k, []); by.get(k).push(i); });
+      for (const [lesson, idx] of by) {
+        if (!L.has(lesson)) L.set(lesson, { lesson, g: s.qs[idx[0]].g || null, st: {}, lv: {}, qs: {}, sessions: 0 });
+        const E = L.get(lesson); E.sessions++;
+        for (const [no, arr] of Object.entries(s.res)) {
+          const vals = idx.map(i => arr[i]).filter(v => v != null); if (!vals.length) continue;
+          const pct = vals.reduce((a, b) => a + b, 0) / vals.length;
+          const rec = E.st[no] || (E.st[no] = { best: 0, tries: 0, last: '' }); rec.best = Math.max(rec.best, pct); rec.tries++; rec.last = s.date;
+          idx.forEach(i => { const v = arr[i]; if (v == null) return; const q = s.qs[i]; const lv = q.level || 'khac'; (E.lv[lv] || (E.lv[lv] = [0, 0]))[0] += v; E.lv[lv][1]++; const Q = E.qs[q.qid] || (E.qs[q.qid] = { text: q.q, type: q.type, sum: 0, n: 0 }); Q.sum += v; Q.n++; });
+        }
+      }
+    }
+    return L;
+  }
+  const stars = p => p >= 0.9 ? 3 : p >= 0.7 ? 2 : p >= 0.5 ? 1 : 0;
+
+  // ---------- sao lưu ----------
+  const exportJSON = () => JSON.stringify(D);
+  function importJSON(text, mode) {
+    const x = JSON.parse(text); if (!x || x.v !== 1 || !Array.isArray(x.classes)) throw new Error('File sao lưu không đúng định dạng');
+    if (mode === 'replace') D = x;
+    else { for (const k of ['classes', 'sets', 'sessions']) for (const it of x[k] || []) { const i = D[k].findIndex(y => y.id === it.id); if (i >= 0) D[k][i] = it; else D[k].push(it); } }
+    save();
+  }
+  return { parseRoster, classes, saveClass, delClass, getClass, sets, saveSet, delSet, addSession, sessions, delSession, stats, stars, exportJSON, importJSON, err: () => lastErr, today };
+})();
 </script>
 <script>/* ===== Đường truyền TV ⇄ điện thoại: MQTT qua máy chủ trung gian công cộng, mã hoá AES-GCM theo mã phòng ===== */
 const NET = (() => {
@@ -823,16 +1067,15 @@ const AVATARS = (() => {
 </script>
 <script>{
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const KEY = 'dau-truong-toan.tv.v1';
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
-const saved = load();
-const S = Object.assign({ src: 'bank', grades: [10, 11, 12], off: [], way: 'phone', mode: 'boss', boss: 'golem', size: 35, t1: 'Đội Xanh', t2: 'Đội Cam', p1: 'Người chơi 1', p2: 'Người chơi 2', n: 10, sec: 30, shQ: true, shA: true, autoRev: true, snd: true, paste: '' }, saved.S || {});
-let wordQs = saved.word || null, pasteQs = null;
-function persist() { try { localStorage.setItem(KEY, JSON.stringify({ S, word: wordQs ? wordQs.map(q => ({ ...q, img: null })) : null })); } catch (e) {} }
-function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3200); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY = 'dau-truong-toan.tv.v2';
+const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } })();
+const S = Object.assign({ view: 'play', src: 'bank', grades: [10, 11, 12], offL: [], types: { mc: true, tf: true, short: true }, setSel: [], way: 'phone', mode: 'boss', boss: 'golem', size: 35, cls: '', t1: 'Đội Xanh', t2: 'Đội Cam', p1: 'Người chơi 1', p2: 'Người chơi 2', n: 10, sec: 30, shQ: true, shA: true, autoRev: true, snd: true, paste: '', mapCls: '', mapG: 10, mapView: 'map' }, saved.S || {});
+let wordQs = null, wordName = '', pasteQs = null, playOverride = null;
+function persist() { try { localStorage.setItem(KEY, JSON.stringify({ S })); } catch (e) {} }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3400); }
 function mathHTML(s) {
-  const parts = String(s || '').split('$'); let h = '';
+  const parts = String(s ?? '').split('$'); let h = '';
   parts.forEach((p, i) => {
     if (i % 2 === 0 || (i === parts.length - 1 && parts.length % 2 === 0)) h += esc(i % 2 ? '$' + p : p);
     else if (window.katex) { try { h += katex.renderToString(p, { throwOnError: false, output: 'html' }); } catch (e) { h += esc(p); } }
@@ -841,10 +1084,21 @@ function mathHTML(s) {
   return h;
 }
 const show = id => ['setup', 'lobby', 'game', 'end'].forEach(k => $('#' + k).hidden = k !== id);
+function modal(html) { $('#mbox').innerHTML = html; $('#modal').hidden = false; }
+const closeModal = () => { $('#modal').hidden = true; ED = null; };
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal(); });
+const LV = { nb: 'Nhận biết', th: 'Thông hiểu', vd: 'Vận dụng', khac: 'Chưa phân mức' };
+const TYPE = { mc: 'Bốn phương án', tf: 'Đúng/Sai', short: 'Trả lời ngắn' };
+const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return 'w' + (h >>> 0).toString(36); };
+const lessonNo = l => { const m = String(l || '').match(/(\d+)/); return m ? +m[1] : 999; };
+const numOf = s => { const t = String(s ?? '').trim().replace(/\s+/g, '').replace(/−/g, '-').replace(',', '.'); if (!/^[-+]?(\d+\.?\d*|\.\d+)(\/\d+(\.\d+)?)?$/.test(t)) return NaN; const [a, b] = t.split('/'); return b ? +a / +b : +a; };
+const valid = q => q.type === 'tf' ? Array.isArray(q.tf) && q.tf.length === 4 && q.tf.every(x => typeof x === 'boolean') : q.type === 'short' ? !isNaN(numOf(q.key)) : q.ans >= 0 && q.opts && q.opts.length === 4;
+const fromDocx = (list, g) => list.map(q => ({ ...q, type: q.type || 'mc', id: q.id || hash(q.q + (q.opts || q.st || []).join('|')), g: q.g || g || null }));
 
-// ---------- Boss ----------
+// ---------- Boss & biểu tượng ----------
 const HEART = '<svg viewBox="0 0 24 22" width="26" height="24"><path d="M12 21 2.6 11.6A5.5 5.5 0 0 1 12 4a5.5 5.5 0 0 1 9.4 7.6z" fill="#ff6b6b"/></svg>';
 const HEART0 = '<svg viewBox="0 0 24 22" width="26" height="24"><path d="M12 21 2.6 11.6A5.5 5.5 0 0 1 12 4a5.5 5.5 0 0 1 9.4 7.6z" fill="none" stroke="#ffffff55" stroke-width="2"/></svg>';
+const STAR = on => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" fill="${on ? '#ffd25e' : 'none'}" stroke="#ffd25e" stroke-width="1.6"/></svg>`;
 const BOSS = {
   slime: { name: 'Slime', lv: 'Dễ', k: 0.45, svg: '<svg viewBox="0 0 200 180"><ellipse cx="100" cy="168" rx="70" ry="9" fill="#0006"/><path d="M30 160C22 90 60 40 100 40s78 50 70 120z" fill="#5bd26a"/><path d="M30 160C22 120 40 92 62 80c-14 26-14 56-4 80z" fill="#45b357"/><path d="M50 72c12-18 30-24 44-22" stroke="#c4f7c9" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="78" cy="105" r="14" fill="#fff"/><circle cx="122" cy="105" r="14" fill="#fff"/><circle cx="81" cy="108" r="7" fill="#123d1c"/><circle cx="125" cy="108" r="7" fill="#123d1c"/><path d="M84 133q16 12 32 0" stroke="#123d1c" stroke-width="5" fill="none" stroke-linecap="round"/></svg>' },
   golem: { name: 'Golem đá', lv: 'Vừa', k: 0.62, svg: '<svg viewBox="0 0 200 180"><ellipse cx="100" cy="172" rx="74" ry="8" fill="#0006"/><rect x="62" y="150" width="30" height="22" rx="6" fill="#5d656e"/><rect x="108" y="150" width="30" height="22" rx="6" fill="#5d656e"/><rect x="40" y="84" width="120" height="70" rx="16" fill="#7c858f"/><rect x="16" y="90" width="32" height="60" rx="11" fill="#6a737d"/><rect x="152" y="90" width="32" height="60" rx="11" fill="#6a737d"/><rect x="58" y="20" width="84" height="66" rx="14" fill="#949da7"/><rect x="72" y="44" width="20" height="11" rx="3" fill="#ffd25e"/><rect x="108" y="44" width="20" height="11" rx="3" fill="#ffd25e"/><path d="M80 70h40" stroke="#3d444b" stroke-width="5" stroke-linecap="round"/><path d="M66 100l16 12M134 102l-12 18M96 126l8 12" stroke="#5d656e" stroke-width="5" stroke-linecap="round"/></svg>' },
@@ -857,126 +1111,354 @@ const IC = {
   solo: '<svg viewBox="0 0 64 64"><rect x="6" y="34" width="16" height="22" rx="3" fill="#b9c9c2"/><rect x="24" y="20" width="16" height="36" rx="3" fill="#ffd25e"/><rect x="42" y="40" width="16" height="16" rx="3" fill="#e3a317"/></svg>',
 };
 const MODES = {
-  phone: [['boss', 'Cả lớp đánh Boss', 'Mỗi bạn trả lời đúng là một đòn đánh, trả lời nhanh đánh mạnh gấp đôi. Hạ Boss trước khi hết câu hỏi.'], ['teams', 'Hai đội', 'Học sinh được chia vào hai đội; điểm đội là tổng điểm các thành viên.'], ['solo', 'Cá nhân', 'Mỗi bạn tự ghi điểm: đúng và nhanh được nhiều điểm; có bảng xếp hạng sau mỗi câu.']],
+  phone: [['solo', 'Cá nhân', 'Mỗi bạn tự ghi điểm: đúng và nhanh được nhiều điểm; có bảng xếp hạng sau mỗi câu.'], ['boss', 'Cả lớp đánh Boss', 'Mỗi bạn trả lời đúng là một đòn đánh, trả lời nhanh đánh mạnh gấp đôi.'], ['teams', 'Hai đội', 'Học sinh được chia vào hai đội; điểm đội là tổng điểm các thành viên.']],
   manual: [['boss', 'Cả lớp đánh Boss', 'Sau mỗi câu, thầy cô nhập số học sinh trả lời đúng.'], ['teams', 'Hai đội', 'Thầy cô bấm chọn đội trả lời đúng.'], ['duel', 'Một đấu một', 'Hai bạn lên bảng thi đấu trực tiếp.']],
 };
 
+// ---------- nguồn câu hỏi ----------
+const BQ = BANK.map((x, i) => ({ id: 'b' + i, type: x.type || 'mc', q: x.q, opts: x.o, ans: x.a, st: x.s, tf: x.tf, key: x.k, e: x.e, g: x.g, lesson: x.l, level: x.lv }));
+const bankQs = () => BQ;
+const setQs = id => { const s = STORE.sets().find(x => x.id === id); return s ? s.qs.map(q => ({ ...q, type: q.type || 'mc', g: q.g || s.g })) : []; };
+const typeOk = q => S.types[q.type || 'mc'];
+function pool() {
+  if (playOverride) return playOverride.qs.filter(typeOk);
+  if (S.src === 'sets') return S.setSel.flatMap(setQs).filter(typeOk);
+  if (S.src === 'word') return (wordQs || []).filter(typeOk);
+  if (S.src === 'paste') return (pasteQs || []).filter(typeOk);
+  return bankQs().filter(q => S.grades.includes(q.g) && !S.offL.includes(q.lesson) && typeOk(q));
+}
+function catalog() { // tất cả bài có câu hỏi: kho mẫu + ngân hàng
+  const M = new Map();
+  const add = (q, src) => { const l = q.lesson; if (!l) return; if (!M.has(l)) M.set(l, { lesson: l, g: q.g || null, n: 0, src: new Set() }); const e = M.get(l); e.n++; e.src.add(src); if (!e.g && q.g) e.g = q.g; };
+  bankQs().forEach(q => add(q, 'mẫu')); STORE.sets().forEach(s => setQs(s.id).forEach(q => add(q, s.title)));
+  return [...M.values()].sort((a, b) => (a.g || 99) - (b.g || 99) || lessonNo(a.lesson) - lessonNo(b.lesson) || a.lesson.localeCompare(b.lesson, 'vi'));
+}
+const lessonQs = l => [...bankQs(), ...STORE.sets().flatMap(s => setQs(s.id))].filter(q => q.lesson === l);
+
+// ---------- dòng câu hỏi có nút sửa đáp án ----------
+function qRows(list, edit) {
+  return `<div class="qlist${edit ? ' tall' : ''}">${list.map((q, i) => {
+    let fix = '';
+    if (q.type === 'tf') fix = `<div class="ab">${'abcd'.split('').map((L, j) => `<span class="tfpick"><b>${L})</b><button data-fix="tf" data-qi="${i}" data-k="${j}" data-v="1" aria-pressed="${!!q.tf && q.tf[j] === true}">Đ</button><button data-fix="tf" data-qi="${i}" data-k="${j}" data-v="0" aria-pressed="${!!q.tf && q.tf[j] === false}">S</button></span>`).join('')}</div>`;
+    else if (q.type === 'short') fix = `<div class="ab"><label class="muted">Đáp án: <input class="inp sm" data-fix="short" data-qi="${i}" value="${esc(q.key || '')}" inputmode="decimal" style="width:120px"></label></div>`;
+    else fix = `<div class="ab">${'ABCD'.split('').map((L, j) => `<button data-fix="mc" data-qi="${i}" data-a="${j}" aria-pressed="${q.ans === j}" title="${esc(String(q.opts[j] || '').replace(/\$/g, ''))}">${L}</button>`).join('')}</div>`;
+    const meta = edit ? `<div class="ab meta"><input class="inp sm" data-fix="lesson" data-qi="${i}" value="${esc(q.lesson || '')}" placeholder="Bài (vd: Bài 6. Cấp số cộng)"><select class="inp sm" data-fix="level" data-qi="${i}"><option value="">Mức độ?</option>${['nb', 'th', 'vd'].map(k => `<option value="${k}" ${q.level === k ? 'selected' : ''}>${LV[k]}</option>`).join('')}</select></div>` : `<div class="muted tiny">${esc(q.lesson || 'Chưa gắn bài')} · ${LV[q.level] || 'chưa phân mức'}</div>`;
+    return `<div class="qi${valid(q) ? '' : ' miss'}"><div><span class="badge">${TYPE[q.type]}</span> ${q.n ? '<b>Câu ' + q.n + '.</b> ' : ''}${mathHTML(q.q)}${q.img ? ' <span class="muted">[có hình]</span>' : ''}${q.type === 'tf' ? `<ol class="stm" type="a">${q.st.map(s => `<li>${mathHTML(s)}</li>`).join('')}</ol>` : ''}</div>${fix}${meta}</div>`;
+  }).join('')}</div>`;
+}
+function bindFix(box, getList, onChange) {
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-fix]'); if (!b || b.tagName !== 'BUTTON') return; const list = getList(); if (!list) return; const q = list[+b.dataset.qi]; if (!q) return;
+    if (b.dataset.fix === 'mc') q.ans = +b.dataset.a;
+    if (b.dataset.fix === 'tf') { const t = q.tf ? q.tf.slice() : [null, null, null, null]; t[+b.dataset.k] = b.dataset.v === '1'; q.tf = t; q._tfp = true; }
+    if (q.type === 'tf' && q.tf && q.tf.some(x => x == null)) { /* chưa đủ 4 ý: giữ nguyên, câu vẫn viền vàng */ }
+    onChange(true);
+  });
+  box.addEventListener('change', e => {
+    const b = e.target.closest('[data-fix]'); if (!b || b.tagName === 'BUTTON') return; const list = getList(); if (!list) return; const q = list[+b.dataset.qi]; if (!q) return;
+    if (b.dataset.fix === 'short') q.key = b.value.trim(); if (b.dataset.fix === 'lesson') q.lesson = b.value.trim() || null; if (b.dataset.fix === 'level') q.level = b.value || null;
+    onChange(b.dataset.fix === 'short');
+  });
+}
+
 // ---------- màn thiết lập ----------
-const fromBank = () => BANK.map(x => ({ q: x.q, opts: x.o, ans: x.a, e: x.e, g: x.g, t: x.t }));
-function pool() { if (S.src === 'word') return wordQs || []; if (S.src === 'paste') return pasteQs || []; return fromBank().filter(x => S.grades.includes(x.g) && !S.off.includes(x.g + '|' + x.t)); }
-function renderSetup() {
-  if (!MODES[S.way].some(m => m[0] === S.mode)) S.mode = 'boss';
-  $$('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.src === S.src));
-  ['bank', 'word', 'paste'].forEach(k => $('#src-' + k).hidden = k !== S.src);
+const VIEWS = ['play', 'map', 'bank', 'class', 'backup'];
+function renderNav() { $$('#topnav [data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === S.view)); VIEWS.forEach(v => $('#v-' + v).hidden = v !== S.view); }
+function renderView() { if (!VIEWS.includes(S.view)) S.view = 'play'; renderNav(); ({ play: renderPlay, map: renderMap, bank: renderBank, class: renderClasses, backup: renderBackup })[S.view](); }
+$('#topnav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (!b) return; S.view = b.dataset.view; if (S.view === 'play') playOverride = null; persist(); renderView(); });
+const tLabel = () => `${S.sec} giây (Đúng/Sai: ${S.sec * 2} giây, Trả lời ngắn: ${Math.round(S.sec * 1.5)} giây)`;
+function renderPlay() {
+  if (!MODES[S.way].some(m => m[0] === S.mode)) S.mode = MODES[S.way][0][0];
+  $('#ovr').hidden = !playOverride; if (playOverride) $('#ovrTitle').textContent = playOverride.title;
+  $('#srcBox').hidden = !!playOverride;
+  $$('#srcTabs .tab').forEach(t => t.setAttribute('aria-selected', t.dataset.src === S.src));
+  ['bank', 'sets', 'word', 'paste'].forEach(k => $('#src-' + k).hidden = k !== S.src);
   $('#grades').innerHTML = [10, 11, 12].map(g => `<button class="chip" data-g="${g}" aria-pressed="${S.grades.includes(g)}">Lớp ${g}</button>`).join('');
-  const topics = [...new Map(BANK.filter(x => S.grades.includes(x.g)).map(x => [x.g + '|' + x.t, x])).values()];
-  $('#topics').innerHTML = topics.map(x => { const k = x.g + '|' + x.t, n = BANK.filter(y => y.g === x.g && y.t === x.t).length; return `<label><input type="checkbox" data-k="${esc(k)}" ${S.off.includes(k) ? '' : 'checked'}> <span>${esc(x.t)} <span class="muted">· lớp ${x.g} · ${n} câu</span></span></label>`; }).join('');
+  const lessons = catalog().filter(c => c.src.has('mẫu') && S.grades.includes(c.g));
+  $('#topics').innerHTML = lessons.map(c => `<label><input type="checkbox" data-l="${esc(c.lesson)}" ${S.offL.includes(c.lesson) ? '' : 'checked'}> <span>${esc(c.lesson)} <span class="muted">· ${bankQs().filter(q => q.lesson === c.lesson).length} câu</span></span></label>`).join('');
+  const sets = STORE.sets(); S.setSel = S.setSel.filter(id => sets.some(s => s.id === id));
+  $('#setPick').innerHTML = sets.length ? sets.map(s => `<label><input type="checkbox" data-set="${s.id}" ${S.setSel.includes(s.id) ? 'checked' : ''}> <span>${esc(s.title)} <span class="muted">· ${s.g ? 'lớp ' + s.g + ' · ' : ''}${s.qs.length} câu</span></span></label>`).join('') : '<p class="muted">Ngân hàng còn trống. Vào mục <b>Ngân hàng câu hỏi</b> ở trên để thêm đề từ file Word.</p>';
+  $('#typeBox').innerHTML = Object.entries(TYPE).map(([k, n]) => `<label class="tg"><input type="checkbox" data-type="${k}" ${S.types[k] ? 'checked' : ''}> ${n}</label>`).join('');
   $('#ways').innerHTML = [['phone', 'Học sinh dùng điện thoại'], ['manual', 'Thầy cô chấm, không cần điện thoại']].map(([k, n]) => `<button class="chip" data-way="${k}" aria-pressed="${S.way === k}">${n}</button>`).join('');
   $('#modes').innerHTML = MODES[S.way].map(([id, n, d]) => `<button class="mode" data-m="${id}" aria-pressed="${S.mode === id}">${IC[id]}<span><b>${n}</b><small>${d}</small></span></button>`).join('');
-  const sub = $('#modeSub');
-  if (S.mode === 'boss') sub.innerHTML = `<div class="row">${Object.entries(BOSS).map(([k, b]) => `<button class="chip" data-boss="${k}" aria-pressed="${S.boss === k}">${b.name} · ${b.lv}</button>`).join('')}</div>` + (S.way === 'manual' ? `<label class="field"><span>Sĩ số lớp</span><input class="inp" type="number" id="size" min="1" max="80" value="${S.size}"></label>` : '');
-  else if (S.mode === 'solo') sub.innerHTML = '<p class="muted" style="margin:0">Không cần cài đặt thêm.</p>';
-  else { const [a, b] = S.mode === 'teams' ? ['t1', 't2'] : ['p1', 'p2']; sub.innerHTML = `<label class="field"><span>${S.mode === 'teams' ? 'Tên đội 1' : 'Người chơi 1'}</span><input class="inp" id="n1" value="${esc(S[a])}" maxlength="24"></label><label class="field"><span>${S.mode === 'teams' ? 'Tên đội 2' : 'Người chơi 2'}</span><input class="inp" id="n2" value="${esc(S[b])}" maxlength="24"></label>`; }
-  const P = pool(), ok = P.filter(q => q.ans >= 0).length;
-  $('#nQ').max = Math.max(1, ok); if (S.n > ok && ok) S.n = ok; $('#nQ').value = S.n; $('#nV').textContent = `${Math.min(S.n, ok)} / ${ok} câu`;
-  $('#tQ').value = S.sec; $('#tV').textContent = S.sec + ' giây';
-  $('#shQ').checked = S.shQ; $('#shA').checked = S.shA; $('#autoRev').checked = S.autoRev; $('#snd').checked = S.snd;
-  $('#startNote').textContent = ok ? (S.way === 'phone' ? 'Bấm để mở phòng: TV sẽ hiện mã QR và mã phòng cho học sinh vào.' : '') : 'Chưa có câu hỏi nào có đáp án. Hãy chọn kho, mở file Word hoặc dán câu hỏi.';
-  $('#bStart').textContent = S.way === 'phone' ? 'Mở phòng' : 'Vào trận';
-  $('#bStart').disabled = !ok;
+  const cl = STORE.classes(); if (S.cls && !STORE.getClass(S.cls)) S.cls = '';
+  let sub = '';
+  if (S.way === 'phone') sub += `<label class="field"><span>Lớp: học sinh chọn tên mình, kết quả lưu vào Bản đồ chinh phục</span><select class="inp" id="clsSel"><option value="">Không dùng danh sách lớp (học sinh tự gõ tên)</option>${cl.map(c => `<option value="${c.id}" ${S.cls === c.id ? 'selected' : ''}>${esc(c.name)} · ${c.students.length} học sinh</option>`).join('')}</select></label>`;
+  if (S.mode === 'boss') sub += `<div class="row">${Object.entries(BOSS).map(([k, b]) => `<button class="chip" data-boss="${k}" aria-pressed="${S.boss === k}">${b.name} · ${b.lv}</button>`).join('')}</div>` + (S.way === 'manual' ? `<label class="field"><span>Sĩ số lớp</span><input class="inp" type="number" id="size" min="1" max="80" value="${S.size}"></label>` : '');
+  else if (S.mode === 'teams' || S.mode === 'duel') { const [a, b] = S.mode === 'teams' ? ['t1', 't2'] : ['p1', 'p2']; sub += `<label class="field"><span>${S.mode === 'teams' ? 'Tên đội 1' : 'Người chơi 1'}</span><input class="inp" id="n1" value="${esc(S[a])}" maxlength="24"></label><label class="field"><span>${S.mode === 'teams' ? 'Tên đội 2' : 'Người chơi 2'}</span><input class="inp" id="n2" value="${esc(S[b])}" maxlength="24"></label>`; }
+  $('#modeSub').innerHTML = sub; $('#modeSub').hidden = !sub;
+  const P0 = pool(), ok = P0.filter(valid).length;
+  $('#nQ').max = Math.max(1, ok); if (S.n > ok && ok) S.n = ok; if (S.n < 1) S.n = 1; $('#nQ').value = S.n; $('#nV').textContent = `${Math.min(S.n, ok)} / ${ok} câu`;
+  $('#tQ').value = S.sec; $('#tV').textContent = tLabel();
+  ['shQ', 'shA', 'autoRev', 'snd'].forEach(k => $('#' + k).checked = S[k]);
+  const counts = Object.keys(TYPE).map(t => [t, P0.filter(q => (q.type || 'mc') === t && valid(q)).length]).filter(x => x[1]);
+  $('#startNote').textContent = !ok ? 'Chưa có câu hỏi nào đủ đáp án. Hãy chọn câu hỏi ở mục 1.' : ('Có ' + counts.map(([t, n]) => `${n} câu ${TYPE[t].toLowerCase()}`).join(', ') + (S.way === 'phone' ? '. Bấm Mở phòng để TV hiện mã QR.' : '.'));
+  $('#bStart').textContent = S.way === 'phone' ? 'Mở phòng' : 'Vào trận'; $('#bStart').disabled = !ok;
   renderPreview();
 }
 function renderPreview() {
   const box = $('#qPreview');
-  if (S.src === 'bank') { box.innerHTML = ''; return; }
-  const P = pool(); if (!P.length) { box.innerHTML = ''; return; }
-  const miss = P.filter(q => q.ans < 0).length;
-  box.innerHTML = `<p class="note">${miss ? `<span class="warn">${miss} câu chưa nhận ra đáp án đúng: bấm chọn A/B/C/D cho các câu đó.</span>` : 'Tất cả các câu đã có đáp án. Có thể bấm đổi nếu cần.'}</p><div class="qlist">${P.map((q, i) => `<div class="qi"><div>${q.n ? '<b>Câu ' + q.n + '.</b> ' : ''}${mathHTML(q.q)}${q.img ? ' <span class="muted">[có hình]</span>' : ''}</div><div class="ab">${'ABCD'.split('').map((L, j) => `<button data-qi="${i}" data-a="${j}" aria-pressed="${q.ans === j}" title="${esc(q.opts[j].replace(/\$/g, ''))}">${L}</button>`).join('')}</div></div>`).join('')}</div>`;
+  if (playOverride || S.src === 'bank' || S.src === 'sets') { box.innerHTML = ''; return; }
+  const list = S.src === 'word' ? wordQs : pasteQs; if (!list || !list.length) { box.innerHTML = ''; return; }
+  const miss = list.filter(q => !valid(q)).length;
+  box.innerHTML = `<p class="note">${miss ? `<span class="warn">${miss} câu chưa đủ đáp án: bấm chọn đáp án cho các câu viền vàng.</span>` : 'Tất cả các câu đã có đáp án.'} <button class="btn sm" id="bToBank">Lưu vào ngân hàng</button></p>${qRows(list, false)}`;
 }
-$('#setup').addEventListener('click', e => {
-  const t = e.target.closest('[data-src]'); if (t) { S.src = t.dataset.src; renderSetup(); persist(); return; }
-  const g = e.target.closest('[data-g]'); if (g) { const v = +g.dataset.g; S.grades = S.grades.includes(v) ? S.grades.filter(x => x !== v) : [...S.grades, v].sort(); renderSetup(); persist(); return; }
-  const w = e.target.closest('[data-way]'); if (w) { S.way = w.dataset.way; renderSetup(); persist(); return; }
-  const m = e.target.closest('[data-m]'); if (m) { S.mode = m.dataset.m; renderSetup(); persist(); return; }
-  const b = e.target.closest('[data-boss]'); if (b) { S.boss = b.dataset.boss; renderSetup(); persist(); return; }
-  const a = e.target.closest('[data-qi]'); if (a) { const P = pool(); P[+a.dataset.qi].ans = +a.dataset.a; renderSetup(); persist(); }
+bindFix($('#qPreview'), () => S.src === 'word' ? wordQs : pasteQs, full => { if (full) { const y = $('#qPreview .qlist') ? $('#qPreview .qlist').scrollTop : 0; renderPlay(); const l = $('#qPreview .qlist'); if (l) l.scrollTop = y; } });
+$('#qPreview').addEventListener('click', e => { if (e.target.id === 'bToBank') openSetEditor({ title: S.src === 'word' ? wordName.replace(/\.docx$/i, '') : 'Bộ câu hỏi dán nhanh', g: null, qs: JSON.parse(JSON.stringify(S.src === 'word' ? wordQs : pasteQs)) }); });
+$('#v-play').addEventListener('click', e => {
+  const t = e.target.closest('[data-src]'); if (t) { S.src = t.dataset.src; renderPlay(); persist(); return; }
+  const g = e.target.closest('[data-g]'); if (g) { const v = +g.dataset.g; S.grades = S.grades.includes(v) ? S.grades.filter(x => x !== v) : [...S.grades, v].sort(); renderPlay(); persist(); return; }
+  const w = e.target.closest('[data-way]'); if (w) { S.way = w.dataset.way; renderPlay(); persist(); return; }
+  const m = e.target.closest('[data-m]'); if (m) { S.mode = m.dataset.m; renderPlay(); persist(); return; }
+  const b = e.target.closest('[data-boss]'); if (b) { S.boss = b.dataset.boss; renderPlay(); persist(); return; }
+  if (e.target.id === 'ovrClear') { playOverride = null; renderPlay(); }
 });
-$('#topics').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S.off = e.target.checked ? S.off.filter(x => x !== k) : [...S.off, k]; renderSetup(); persist(); });
+$('#v-play').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.l) { S.offL = t.checked ? S.offL.filter(x => x !== t.dataset.l) : [...S.offL, t.dataset.l]; }
+  else if (t.dataset.set) { S.setSel = t.checked ? [...S.setSel, t.dataset.set] : S.setSel.filter(x => x !== t.dataset.set); }
+  else if (t.dataset.type) { S.types[t.dataset.type] = t.checked; }
+  else if (t.id === 'clsSel') { S.cls = t.value; }
+  else if (['shQ', 'shA', 'autoRev', 'snd'].includes(t.id)) { S[t.id] = t.checked; persist(); return; }
+  else return;
+  persist(); renderPlay();
+});
 $('#modeSub').addEventListener('input', e => { if (e.target.id === 'size') S.size = Math.max(1, Math.min(80, +e.target.value || 1)); if (e.target.id === 'n1') S[S.mode === 'teams' ? 't1' : 'p1'] = e.target.value; if (e.target.id === 'n2') S[S.mode === 'teams' ? 't2' : 'p2'] = e.target.value; persist(); });
 $('#nQ').oninput = e => { S.n = +e.target.value; $('#nV').textContent = `${S.n} / ${$('#nQ').max} câu`; persist(); };
-$('#tQ').oninput = e => { S.sec = +e.target.value; $('#tV').textContent = S.sec + ' giây'; persist(); };
-['shQ', 'shA', 'autoRev', 'snd'].forEach(k => $('#' + k).onchange = e => { S[k] = e.target.checked; persist(); });
+$('#tQ').oninput = e => { S.sec = +e.target.value; $('#tV').textContent = tLabel(); persist(); };
+async function readWord(f, infoEl) {
+  infoEl.innerHTML = '<p class="note">Đang đọc file…</p>';
+  const r = await DOCX.read(f, (i, n) => { infoEl.innerHTML = `<p class="note">Đang đọc công thức ${i}/${n}…</p>`; });
+  const q = DOCX.questions(r);
+  const c = { mc: 0, tf: 0, short: 0 }; q.qs.forEach(x => c[x.type || 'mc']++);
+  const nl = new Set(q.qs.map(x => x.lesson).filter(Boolean)).size;
+  infoEl.innerHTML = `<p class="note"><b>${esc(f.name)}</b>: đọc được ${q.qs.length} câu (${c.mc} bốn phương án, ${c.tf} Đúng/Sai, ${c.short} trả lời ngắn)${nl ? `, thuộc ${nl} bài` : ''}${q.skipped ? `, bỏ qua ${q.skipped} câu không đúng dạng` : ''}${r.eqN ? ` · công thức MathType/Equation: ${r.eqOk}/${r.eqN}` : ''}.</p>`;
+  return q.qs;
+}
 $('#fWord').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  $('#wordInfo').innerHTML = '<p class="note">Đang đọc file…</p>';
-  try {
-    const r = await DOCX.read(f, (i, n) => { $('#wordInfo').innerHTML = `<p class="note">Đang đọc công thức ${i}/${n}…</p>`; });
-    const q = DOCX.questions(r); wordQs = q.qs;
-    $('#wordInfo').innerHTML = `<p class="note"><b>${esc(f.name)}</b>: đọc được ${q.qs.length} câu trắc nghiệm${q.skipped ? `, bỏ qua ${q.skipped} câu không có đủ 4 phương án` : ''}${r.eqN ? ` · công thức MathType/Equation: ${r.eqOk}/${r.eqN}` : ''}.</p>`;
-    persist(); renderSetup();
-  } catch (err) { $('#wordInfo').innerHTML = `<p class="note warn">${esc(err.message || 'Không đọc được file')}</p>`; }
+  try { wordQs = fromDocx(await readWord(f, $('#wordInfo'))); wordName = f.name; renderPlay(); } catch (err) { $('#wordInfo').innerHTML = `<p class="note warn">${esc(err.message || 'Không đọc được file')}</p>`; }
 };
-$('#bPaste').onclick = () => { S.paste = $('#paste').value; const r = DOCX.fromText(S.paste); pasteQs = r.qs; $('#pasteInfo').innerHTML = `<p class="note">Đọc được ${r.qs.length} câu${r.skipped ? `, bỏ qua ${r.skipped} câu thiếu phương án` : ''}.</p>`; persist(); renderSetup(); };
-$('#paste').value = S.paste || ''; if (S.paste) pasteQs = DOCX.fromText(S.paste).qs;
+$('#bPaste').onclick = () => { S.paste = $('#paste').value; const r = DOCX.fromText(S.paste); pasteQs = fromDocx(r.qs); $('#pasteInfo').innerHTML = `<p class="note">Đọc được ${r.qs.length} câu${r.skipped ? `, bỏ qua ${r.skipped} câu không đúng dạng` : ''}.</p>`; persist(); renderPlay(); };
+$('#paste').value = S.paste || ''; if (S.paste) try { pasteQs = fromDocx(DOCX.fromText(S.paste).qs); } catch (e) {}
+
+// ---------- ngân hàng câu hỏi ----------
+function renderBank() {
+  const sets = STORE.sets();
+  $('#bankList').innerHTML = sets.length ? sets.map(s => {
+    const c = { mc: 0, tf: 0, short: 0 }, lv = {}; s.qs.forEach(q => { c[q.type || 'mc']++; lv[q.level || 'khac'] = (lv[q.level || 'khac'] || 0) + 1; });
+    const ls = [...new Set(s.qs.map(q => q.lesson).filter(Boolean))]; const miss = s.qs.filter(q => !valid({ ...q, type: q.type || 'mc' })).length;
+    return `<div class="setrow"><div><b>${esc(s.title)}</b> <span class="muted">${s.g ? '· lớp ' + s.g : ''} · ${s.qs.length} câu (${c.mc} bốn phương án, ${c.tf} Đúng/Sai, ${c.short} trả lời ngắn)</span><div class="muted tiny">${ls.length ? esc(ls.join(' · ')) : 'Chưa gắn bài'} · ${Object.entries(lv).map(([k, n]) => `${LV[k]} ${n}`).join(', ')}${miss ? ` · <span class="warn">${miss} câu thiếu đáp án</span>` : ''}</div></div><div class="row"><button class="btn sm gold" data-setplay="${s.id}">Chơi</button><button class="btn sm" data-setedit="${s.id}">Sửa</button><button class="btn sm" data-setdel="${s.id}">Xoá</button></div></div>`;
+  }).join('') : '<p class="muted">Chưa có bộ câu hỏi nào. Mở một file Word đề kiểm tra để bắt đầu.</p>';
+}
+$('#bankList').addEventListener('click', e => {
+  const p = e.target.closest('[data-setplay]'), ed = e.target.closest('[data-setedit]'), d = e.target.closest('[data-setdel]');
+  if (p) { const s = STORE.sets().find(x => x.id === p.dataset.setplay); playOverride = { title: s.title, qs: setQs(s.id) }; S.view = 'play'; renderView(); }
+  if (ed) openSetEditor(JSON.parse(JSON.stringify(STORE.sets().find(x => x.id === ed.dataset.setedit))));
+  if (d) { if (d.dataset.sure !== '1') { d.dataset.sure = '1'; d.textContent = 'Bấm lần nữa để xoá'; setTimeout(() => { d.dataset.sure = ''; d.textContent = 'Xoá'; }, 3000); return; } STORE.delSet(d.dataset.setdel); S.setSel = S.setSel.filter(x => x !== d.dataset.setdel); persist(); renderBank(); toast('Đã xoá bộ câu hỏi'); }
+});
+$('#fBankWord').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const qs = await readWord(f, $('#bankInfo')); if (!qs.length) return; openSetEditor({ title: f.name.replace(/\.docx$/i, ''), g: null, qs: fromDocx(qs) }); } catch (err) { $('#bankInfo').innerHTML = `<p class="note warn">${esc(err.message || 'Không đọc được file')}</p>`; }
+};
+$('#bBankPaste').onclick = () => modal(`<h3>Thêm bộ câu hỏi bằng cách dán</h3><p class="note" style="margin-top:0">Dòng “Bài …” gắn bài cho các câu bên dưới. Đánh dấu * trước đáp án đúng (A–D) hoặc trước các ý đúng (a–d). Câu trả lời ngắn ghi “Đáp án: 2,5”.</p><textarea class="inp" id="bpText" style="min-height:240px" placeholder="Bài 6. Cấp số cộng&#10;Phần I&#10;Câu 1. … A. … *B. … C. … D. …&#10;Phần II&#10;Câu 1. … *a) … b) … *c) … d) …&#10;Phần III&#10;Câu 1. … Đáp án: 5"></textarea><div class="row" style="margin-top:10px"><button class="btn gold" id="bpGo">Đọc</button><button class="btn" data-close>Huỷ</button></div>`);
+let ED = null;
+function openSetEditor(set) {
+  ED = set; ED.qs = fromDocx(ED.qs, ED.g);
+  const draw = () => {
+    const miss = ED.qs.filter(q => !valid(q)).length;
+    modal(`<h3>Bộ câu hỏi</h3><div class="grid2"><label class="field"><span>Tên bộ</span><input class="inp" id="edTitle" value="${esc(ED.title)}"></label><label class="field"><span>Khối lớp</span><select class="inp" id="edG"><option value="">—</option>${[10, 11, 12].map(g => `<option value="${g}" ${ED.g === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label></div>
+      <div class="row"><label class="field" style="flex:1"><span>Gắn cùng một bài cho các câu chưa có bài</span><input class="inp" id="edLesson" placeholder="Ví dụ: Bài 6. Cấp số cộng"></label><button class="btn" id="edApply" style="align-self:end">Áp dụng</button></div>
+      <p class="note">${ED.qs.length} câu${miss ? ` · <span class="warn">${miss} câu thiếu đáp án (viền vàng)</span>` : ''}. Có thể sửa bài và mức độ của từng câu bên dưới.</p>${qRows(ED.qs, true)}
+      <div class="row sticky"><button class="btn gold" id="edSave">Lưu vào ngân hàng</button><button class="btn" data-close>Huỷ</button></div>`);
+  };
+  draw(); ED.redraw = draw;
+}
+const keepHead = () => { if (!ED) return; const t = $('#edTitle'), g = $('#edG'); if (t) ED.title = t.value; if (g) ED.g = +g.value || null; };
+bindFix($('#mbox'), () => ED ? ED.qs : null, full => { if (ED && full) { keepHead(); const l = $('#mbox .qlist'), y = l ? l.scrollTop : 0; ED.redraw(); const l2 = $('#mbox .qlist'); if (l2) l2.scrollTop = y; } });
+$('#mbox').addEventListener('click', e => {
+  if (e.target.id === 'bpGo') { const r = DOCX.fromText($('#bpText').value); if (!r.qs.length) { toast('Chưa đọc được câu nào. Kiểm tra lại cách viết.'); return; } openSetEditor({ title: 'Bộ câu hỏi dán', g: null, qs: r.qs }); }
+  if (e.target.id === 'edApply' && ED) { const l = $('#edLesson').value.trim(); if (!l) return; keepHead(); ED.qs.forEach(q => { if (!q.lesson) q.lesson = l; }); ED.redraw(); }
+  if (e.target.id === 'edSave' && ED) {
+    keepHead(); ED.title = (ED.title || '').trim() || 'Bộ câu hỏi'; ED.qs.forEach(q => { q.g = ED.g || q.g || null; delete q._tfp; });
+    const { redraw, ...data } = ED; const ok = STORE.saveSet(data);
+    if (!ok) { toast(STORE.err()); return; } toast(STORE.err() || 'Đã lưu vào ngân hàng: ' + data.title);
+    if (!S.setSel.includes(ok.id)) S.setSel.push(ok.id); persist(); closeModal(); renderView();
+  }
+});
+
+// ---------- lớp học ----------
+function renderClasses() {
+  const cl = STORE.classes();
+  $('#classList').innerHTML = cl.length ? cl.map(c => `<div class="setrow"><div><b>${esc(c.name)}</b> <span class="muted">· ${c.students.length} học sinh · ${STORE.sessions(c.id).length} buổi đã lưu</span></div><div class="row"><button class="btn sm" data-clsmap="${c.id}">Bản đồ</button><button class="btn sm" data-clsedit="${c.id}">Sửa</button><button class="btn sm" data-clsdel="${c.id}">Xoá</button></div></div>`).join('') : '<p class="muted">Chưa có lớp nào. Bấm “Thêm lớp” rồi dán danh sách từ Excel.</p>';
+}
+function openClassEditor(c) {
+  c = c || { name: '', students: [] };
+  modal(`<h3>${c.id ? 'Sửa lớp' : 'Thêm lớp'}</h3><label class="field"><span>Tên lớp</span><input class="inp" id="clName" value="${esc(c.name)}" placeholder="Ví dụ: 10A11"></label>
+    <label class="field" style="margin-top:10px"><span>Danh sách học sinh: chép hai cột STT và Họ tên trong Excel rồi dán vào đây, hoặc gõ mỗi dòng một tên</span><textarea class="inp" id="clList" style="min-height:220px">${esc(c.students.map(s => s.no + '\t' + s.name).join('\n'))}</textarea></label>
+    <p class="note" id="clCount"></p><div class="row"><button class="btn gold" id="clSave" data-id="${c.id || ''}">Lưu lớp</button><button class="btn" data-close>Huỷ</button></div>`);
+  const upd = () => { const L = STORE.parseRoster($('#clList').value); $('#clCount').textContent = `Nhận được ${L.length} học sinh${L.length ? ': ' + L.slice(0, 3).map(s => s.no + '. ' + s.name).join(', ') + (L.length > 3 ? ', …' : '') : ''}.`; };
+  $('#clList').oninput = upd; upd();
+}
+$('#bAddClass').onclick = () => openClassEditor();
+$('#classList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-clsedit]'), d = e.target.closest('[data-clsdel]'), mp = e.target.closest('[data-clsmap]');
+  if (mp) { S.mapCls = mp.dataset.clsmap; S.view = 'map'; persist(); renderView(); }
+  if (ed) openClassEditor(JSON.parse(JSON.stringify(STORE.getClass(ed.dataset.clsedit))));
+  if (d) { if (d.dataset.sure !== '1') { d.dataset.sure = '1'; d.textContent = 'Xoá cả kết quả của lớp?'; setTimeout(() => { d.dataset.sure = ''; d.textContent = 'Xoá'; }, 3500); return; } STORE.delClass(d.dataset.clsdel); renderClasses(); toast('Đã xoá lớp'); }
+});
+$('#mbox').addEventListener('click', e => {
+  if (e.target.id !== 'clSave') return;
+  const name = $('#clName').value.trim(), students = STORE.parseRoster($('#clList').value);
+  if (!name) { toast('Hãy nhập tên lớp'); return; } if (!students.length) { toast('Danh sách học sinh đang trống'); return; }
+  const c = STORE.saveClass({ id: e.target.dataset.id || undefined, name, students }); if (!S.cls) S.cls = c.id; if (!S.mapCls) S.mapCls = c.id; persist(); closeModal(); renderView(); toast('Đã lưu lớp ' + name);
+});
+
+// ---------- bản đồ chinh phục ----------
+const heatColor = p => p >= 0.9 ? '#2c9f68' : p >= 0.7 ? '#7fb24a' : p >= 0.5 ? '#e3a317' : '#e4573d';
+function mapLessons(st) {
+  const lessons = catalog().filter(c => c.g === S.mapG);
+  for (const [l, e] of st) if (!lessons.some(x => x.lesson === l) && (e.g === S.mapG || !e.g)) lessons.push({ lesson: l, g: e.g, n: 0 });
+  return lessons.sort((a, b) => lessonNo(a.lesson) - lessonNo(b.lesson));
+}
+function renderMap() {
+  const cl = STORE.classes();
+  if (!cl.length) { $('#mapHead').innerHTML = ''; $('#mapBody').innerHTML = '<p class="muted">Hãy thêm lớp ở mục <b>Lớp học</b> trước. Khi chơi với “Học sinh dùng điện thoại” và chọn lớp, kết quả từng em tự lưu vào bản đồ này.</p>'; return; }
+  if (!STORE.getClass(S.mapCls)) S.mapCls = cl[0].id;
+  const C = STORE.getClass(S.mapCls), st = STORE.stats(C.id);
+  $('#mapHead').innerHTML = `<select class="inp" id="mapCls" style="max-width:240px" aria-label="Chọn lớp">${cl.map(c => `<option value="${c.id}" ${c.id === C.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>${[10, 11, 12].map(g => `<button class="chip" data-mg="${g}" aria-pressed="${S.mapG === g}">Toán ${g}</button>`).join('')}<span style="flex:1"></span><button class="chip" data-mv="map" aria-pressed="${S.mapView === 'map'}">Bản đồ</button><button class="chip" data-mv="heat" aria-pressed="${S.mapView === 'heat'}">Bảng nhiệt</button>`;
+  const lessons = mapLessons(st), N = C.students.length;
+  if (S.mapView === 'map') {
+    $('#mapBody').innerHTML = lessons.length ? `<p class="note" style="margin-top:0">Mỗi bài là một ải. Một em đạt 1 sao khi làm đúng từ 50%, 2 sao từ 70%, 3 sao từ 90% (lấy lần tốt nhất). Sao của ải là trung bình của những em đã chơi.</p><div class="path">${lessons.map((c, i) => {
+      const e = st.get(c.lesson); const recs = e ? Object.values(e.st) : []; const played = recs.length;
+      const avg = played ? recs.reduce((a, s) => a + STORE.stars(s.best), 0) / played : 0; const full = Math.round(avg);
+      const three = recs.filter(s => STORE.stars(s.best) === 3).length; const nq = lessonQs(c.lesson).filter(valid).length;
+      return `<div class="node${played ? ' done' : ''}"><div class="dot">${i + 1}</div><div class="nbody"><b>${esc(c.lesson)}</b><div class="stars">${[1, 2, 3].map(k => STAR(k <= full)).join('')}<span class="muted tiny">${played ? `trung bình ${avg.toFixed(1)} sao · ${three} em đạt 3 sao` : 'chưa chinh phục'}</span></div><div class="pbar"><i style="width:${N ? Math.round(played / N * 100) : 0}%"></i></div><div class="muted tiny">${played}/${N} học sinh đã chơi · ${nq} câu hỏi</div><div class="row" style="margin-top:6px">${nq ? `<button class="btn sm gold" data-play="${esc(c.lesson)}">Chơi ải</button>` : '<span class="muted tiny">Chưa có câu hỏi trong ngân hàng</span>'}${e ? `<button class="btn sm" data-rep="${esc(c.lesson)}">Báo cáo</button>` : ''}</div></div></div>`;
+    }).join('')}</div>` : '<p class="muted">Chưa có bài nào cho khối lớp này. Thêm câu hỏi có dòng “Bài …” vào Ngân hàng câu hỏi.</p>';
+  } else {
+    const cols = lessons.filter(c => st.has(c.lesson));
+    if (!cols.length) { $('#mapBody').innerHTML = '<p class="muted">Lớp này chưa có kết quả nào ở khối lớp đang chọn.</p>'; return; }
+    const cell = p => p == null ? '<td class="hc none">–</td>' : `<td class="hc" style="background:${heatColor(p)}">${Math.round(p * 100)}</td>`;
+    $('#mapBody').innerHTML = `<p class="note" style="margin-top:0">Mỗi ô là phần trăm tốt nhất của em đó ở bài đó: xanh từ 90%, xanh nhạt từ 70%, vàng từ 50%, đỏ dưới 50%, “–” là chưa làm. Bấm tên bài để xem báo cáo. Bảng có tên học sinh: chỉ nên mở khi không chiếu lên TV.</p><div class="scroll"><table class="heat"><thead><tr><th>STT</th><th class="nm">Học sinh</th>${cols.map(c => `<th><button class="lnk" data-rep="${esc(c.lesson)}" title="${esc(c.lesson)}">${esc(c.lesson.replace(/^Bài\s*(\d+).*/i, 'B$1'))}</button></th>`).join('')}<th>TB</th></tr></thead><tbody>${C.students.map(s => { const v = cols.map(c => { const r = st.get(c.lesson).st[s.no]; return r ? r.best : null; }); const d = v.filter(x => x != null); return `<tr><td class="n">${s.no}</td><td class="nm">${esc(s.name)}</td>${v.map(cell).join('')}${cell(d.length ? d.reduce((a, b) => a + b, 0) / d.length : null)}</tr>`; }).join('')}</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn" id="heatCsv">Tải bảng nhiệt (.csv, mở bằng Excel)</button></div>`;
+  }
+}
+const playLesson = l => { playOverride = { title: l, qs: lessonQs(l) }; S.cls = S.mapCls; S.way = 'phone'; S.view = 'play'; S.n = Math.min(10, playOverride.qs.filter(valid).length) || S.n; persist(); renderView(); window.scrollTo(0, 0); };
+$('#v-map').addEventListener('click', e => {
+  const g = e.target.closest('[data-mg]'), v = e.target.closest('[data-mv]'), p = e.target.closest('[data-play]'), r = e.target.closest('[data-rep]');
+  if (g) { S.mapG = +g.dataset.mg; persist(); renderMap(); }
+  if (v) { S.mapView = v.dataset.mv; persist(); renderMap(); }
+  if (p) playLesson(p.dataset.play);
+  if (r) openReport(r.dataset.rep);
+  if (e.target.id === 'heatCsv') heatCsv();
+});
+$('#v-map').addEventListener('change', e => { if (e.target.id === 'mapCls') { S.mapCls = e.target.value; persist(); renderMap(); } });
+const lvBars = lv => ['nb', 'th', 'vd', 'khac'].filter(k => lv[k] && lv[k][1]).map(k => { const p = lv[k][0] / lv[k][1]; return `<div class="lvrow"><span>${LV[k]}</span><div class="bar"><i style="width:${Math.round(p * 100)}%;background:${heatColor(p)}"></i></div><b>${Math.round(p * 100)}%</b></div>`; }).join('') || '<p class="muted">Chưa có dữ liệu.</p>';
+function openReport(lesson) {
+  const C = STORE.getClass(S.mapCls); const e = STORE.stats(C.id).get(lesson); if (!e) return;
+  const rows = C.students.map(s => ({ s, r: e.st[s.no] }));
+  const played = rows.filter(x => x.r), weak = played.filter(x => x.r.best < 0.5).sort((a, b) => a.r.best - b.r.best), none = rows.filter(x => !x.r);
+  const avg = played.length ? played.reduce((a, x) => a + x.r.best, 0) / played.length : 0;
+  const hard = Object.values(e.qs).map(q => ({ ...q, p: q.sum / q.n })).sort((a, b) => a.p - b.p).slice(0, 5);
+  modal(`<h3>${esc(lesson)} · lớp ${esc(C.name)}</h3>
+    <p class="note" style="margin-top:0">${played.length}/${C.students.length} học sinh đã làm · ${e.sessions} buổi · điểm tốt nhất trung bình ${Math.round(avg * 100)}%. Báo cáo có tên học sinh: chỉ nên mở khi không chiếu lên TV.</p>
+    <h4>Theo mức độ nhận thức</h4>${lvBars(e.lv)}
+    <h4>Câu cả lớp làm kém nhất</h4><ol class="hard">${hard.map(q => `<li>${mathHTML(q.text)} <span class="muted">· ${TYPE[q.type] || ''} · đạt ${Math.round(q.p * 100)}%</span></li>`).join('')}</ol>
+    <h4>Cần hỗ trợ (dưới 50%)</h4><p>${weak.length ? weak.map(x => `${esc(x.s.name)} <span class="muted">(${Math.round(x.r.best * 100)}%)</span>`).join(', ') : '<span class="muted">Không có.</span>'}</p>
+    <h4>Chưa làm bài này</h4><p>${none.length ? none.map(x => esc(x.s.name)).join(', ') : '<span class="muted">Cả lớp đã làm.</span>'}</p>
+    <div class="row"><button class="btn gold" data-play2="${esc(lesson)}">Chơi lại ải này</button><button class="btn" data-close>Đóng</button></div>`);
+}
+$('#mbox').addEventListener('click', e => { const p = e.target.closest('[data-play2]'); if (!p) return; closeModal(); playLesson(p.dataset.play2); });
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+const csv = rows => '﻿' + rows.map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+const fname = s => String(s).replace(/[^\p{L}\p{N} _.-]/gu, '').trim() || 'lop';
+function heatCsv() {
+  const C = STORE.getClass(S.mapCls), st = STORE.stats(C.id); const cols = [...st.keys()].sort((a, b) => lessonNo(a) - lessonNo(b));
+  download(`ban-do-${fname(C.name)}.csv`, csv([['STT', 'Học sinh', ...cols.map(c => c + ' (%)'), 'Số bài đã làm'], ...C.students.map(s => [s.no, s.name, ...cols.map(c => { const r = st.get(c).st[s.no]; return r ? Math.round(r.best * 100) : ''; }), cols.filter(c => st.get(c).st[s.no]).length])]), 'text/csv');
+}
+
+// ---------- sao lưu ----------
+function renderBackup() {
+  const n = { c: STORE.classes().length, s: STORE.sets().length, r: STORE.sessions().length };
+  $('#backupInfo').textContent = `Trình duyệt này đang giữ ${n.c} lớp, ${n.s} bộ câu hỏi và ${n.r} buổi chơi.`;
+}
+$('#bBackup').onclick = () => download(`dau-truong-toan-sao-luu-${STORE.today()}.json`, STORE.exportJSON(), 'application/json');
+$('#fRestore').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { STORE.importJSON(await f.text(), 'merge'); toast(STORE.err() || 'Đã khôi phục dữ liệu'); renderView(); } catch (err) { toast(err.message || 'File không hợp lệ'); } };
 
 // ---------- âm thanh ----------
 let AC = null;
 function beep(f, d = 0.12, type = 'sine', v = 0.15, at = 0) { if (!S.snd) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime + at; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
 const SFX = { tick: () => beep(880, 0.05, 'square', 0.05), join: () => beep(1046, 0.08, 'triangle', 0.08), reveal: () => { beep(660, 0.12); beep(880, 0.18, 'sine', 0.15, 0.12); }, hit: () => { beep(140, 0.22, 'sawtooth', 0.2); beep(90, 0.3, 'square', 0.12, 0.05); }, hurt: () => { beep(300, 0.2, 'triangle', 0.2); beep(200, 0.3, 'triangle', 0.2, 0.18); }, win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.22, 'triangle', 0.18, i * 0.14)), point: () => { beep(784, 0.1, 'triangle'); beep(1175, 0.16, 'triangle', 0.15, 0.09); } };
 
-// ---------- phòng chơi (điện thoại) ----------
-let NETC = null, ROOM = null, P = new Map(), kicked = new Set(), bTimer = 0, hb = 0;
-const online = () => G ? G.online : S.way === 'phone';
-const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Bạn';
+// ---------- phòng chơi ----------
+let NETC = null, ROOM = null, P = new Map(), kicked = new Set(), bTimer = 0, hb = 0, G = null, tmr = 0;
+const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Bạn';
 async function openRoom() {
-  if (!pool().filter(q => q.ans >= 0).length) return;
+  if (!pool().filter(valid).length) return;
   const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-  ROOM = { code, url: location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'hs.html' + (/[?&]local\b/.test(location.search) ? '?local' : '') + '#' + code };
+  ROOM = { code, cls: S.cls ? STORE.getClass(S.cls) : null, url: location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'hs.html' + (/[?&]local\b/.test(location.search) ? '?local' : '') + '#' + code };
   P = new Map(); kicked = new Set(); G = null;
-  show('lobby'); renderLobby();
-  $('#netst').textContent = 'Đang kết nối…';
+  show('lobby'); renderLobby(); $('#netst').textContent = 'Đang kết nối…'; $('#netst').className = '';
   try {
     NETC = await NET.join(code, 'tv', onNet, (live, all) => { $('#netst').textContent = live ? `Đã kết nối (${live}/${all} máy chủ)` : 'Mất kết nối, đang thử lại…'; $('#netst').className = live ? 'ok' : 'warn'; });
     NETC.onUp = () => bcast(true);
-  } catch (err) { $('#netst').textContent = 'Không kết nối được: ' + err.message; }
+  } catch (err) { $('#netst').textContent = 'Không kết nối được: ' + err.message; $('#netst').className = 'warn'; }
   clearInterval(hb); hb = setInterval(() => bcast(true), 5000);
 }
-function closeRoom() { clearInterval(hb); clearInterval(tmr); if (NETC) { try { NETC.send({ t: 's', ph: 'closed' }, true); setTimeout(() => { NETC.clearRetained(); NETC.close(); NETC = null; }, 400); } catch (e) {} } ROOM = null; }
+function closeRoom() { clearInterval(hb); clearInterval(tmr); if (NETC) { const n = NETC; NETC = null; try { n.send({ t: 's', ph: 'closed' }, true); setTimeout(() => { n.clearRetained(); n.close(); }, 400); } catch (e) {} } ROOM = null; }
 function onNet(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'hello') { bcast(true); return; }
   if (typeof m.id !== 'string' || m.id.length > 32 || kicked.has(m.id)) return;
   if (m.t === 'join') {
-    let p = P.get(m.id); const isNew = !p;
-    if (!p) { if (P.size >= 120) return; p = { id: m.id, score: 0, streak: 0, correct: 0, team: 0 }; P.set(m.id, p); if (G && G.mode === 'teams' || S.mode === 'teams') p.team = teamFor(); SFX.join(); }
-    let name = cleanName(m.name), base = name, k = 2; while ([...P.values()].some(q => q !== p && q.name === name)) name = base + ' ' + k++;
-    p.name = name; p.av = (m.av | 0) % AVATARS.n; p.seen = Date.now();
+    let p = P.get(m.id), name, fresh = false;
+    if (ROOM && ROOM.cls) {
+      const s = ROOM.cls.students.find(x => x.no === (m.no | 0)); if (!s) return;
+      for (const [id, q] of P) if (q.no === s.no && id !== m.id) { P.delete(id); if (G && G.ans && G.ans.has(id)) { G.ans.set(m.id, G.ans.get(id)); G.ans.delete(id); } if (!p) p = { ...q, id: m.id }; toast(`${s.name} vào lại từ thiết bị khác`); }
+      if (p && p.no != null && p.no !== s.no) p = null; // đổi sang tên khác: tính như người mới
+      name = s.name;
+      if (!p) { p = { id: m.id, score: 0, streak: 0, correct: 0, team: 0 }; fresh = true; }
+      p.no = s.no;
+    } else {
+      if (!p) { p = { id: m.id, score: 0, streak: 0, correct: 0, team: 0 }; fresh = true; }
+      let nm = cleanName(m.name), base = nm, k = 2; while ([...P.values()].some(q => q.id !== m.id && q.name === nm)) nm = base + ' ' + k++; name = nm;
+    }
+    if (fresh) { if (P.size >= 120) return; if ((G ? G.mode : S.mode) === 'teams') p.team = teamFor(); SFX.join(); }
+    p.name = name; p.av = (m.av | 0) % AVATARS.n; p.seen = Date.now(); P.set(m.id, p);
     if (!$('#lobby').hidden) renderLobby(); else if (G) hudCount();
     bcast(); return;
   }
   if (m.t === 'ans' && G && G.phase === 'ask' && m.qi === G.i) {
     const p = P.get(m.id); if (!p || G.ans.has(m.id)) { bcast(); return; }
-    const a = m.a | 0; if (a < 0 || a > 3) return;
+    const q = G.qs[G.i]; let a = m.a;
+    if (q.type === 'mc') { a = a | 0; if (a < 0 || a > 3) return; }
+    else if (q.type === 'tf') { if (!Array.isArray(a) || a.length !== 4) return; a = a.map(x => x === 1 || x === true); }
+    else { a = String(a ?? '').slice(0, 20); }
     G.ans.set(m.id, { a, ms: Math.max(0, Date.now() - G.qStart - (G.pausedMs || 0)) }); p.seen = Date.now();
     hudCount(); bcast();
     if (G.ans.size >= P.size && P.size) setTimeout(() => { if (G && G.phase === 'ask') reveal(); }, 600);
   }
 }
 const teamFor = () => { const c = [0, 0]; P.forEach(p => c[p.team | 0]++); return c[0] <= c[1] ? 0 : 1; };
-function ranks() { return [...P.values()].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi')); }
+const ranks = () => [...P.values()].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'));
+function qPublic(q) { return q.type === 'tf' ? { type: 'tf', q: q.q, st: q.st, img: !!q.img } : q.type === 'short' ? { type: 'short', q: q.q, img: !!q.img } : { type: 'mc', q: q.q, opts: q.opts, img: !!q.img }; }
+const qAns = q => q.type === 'tf' ? q.tf : q.type === 'short' ? q.key : q.ans;
 function bcast(now) {
   if (!NETC) return;
   if (!now) { if (bTimer) return; bTimer = setTimeout(() => { bTimer = 0; bcast(true); }, 250); return; }
   const st = { t: 's', code: ROOM && ROOM.code, mode: G ? G.mode : S.mode, kicked: [...kicked], now: Date.now() };
-  if (!G) { st.ph = 'lobby'; st.players = [...P.values()].map(p => [p.id, p.name, p.av, p.team]); st.teams = S.mode === 'teams' ? [S.t1, S.t2] : null; }
-  else {
-    st.ph = G.phase === 'ask' ? 'q' : G.phase === 'rev' ? 'rev' : 'end'; st.qi = G.i; st.n = G.qs.length;
+  if (ROOM && ROOM.cls) { const taken = new Set([...P.values()].map(p => p.no)); st.roster = ROOM.cls.students.map(s => [s.no, s.name, taken.has(s.no) ? 1 : 0]); st.cls = ROOM.cls.name; }
+  if (!G) {
+    st.ph = 'lobby'; st.players = [...P.values()].map(p => [p.id, p.name, p.av, p.team, p.no ?? null]); st.teams = S.mode === 'teams' ? [S.t1, S.t2] : null;
+    st.title = playOverride ? playOverride.title : '';
+  } else {
+    st.ph = G.phase === 'ask' ? 'q' : G.phase === 'rev' ? 'rev' : 'end'; st.qi = G.i; st.n = G.qs.length; st.title = G.title || '';
+    st.players = [...P.values()].map(p => [p.id, p.name, p.av, p.team, p.no ?? null]);
     const q = G.qs[G.i];
-    if (st.ph !== 'end') st.q = { q: q.q, opts: q.opts, img: !!q.img };
-    if (st.ph === 'q') { st.dur = S.sec * 1000; st.end = G.paused ? null : G.qEnd; st.left = G.paused ? G.left * 1000 : null; st.answered = [...G.ans.keys()]; }
+    if (st.ph !== 'end') st.q = qPublic(q);
+    if (st.ph === 'q') { st.dur = G.dur; st.end = G.paused ? null : G.qEnd; st.left = G.paused ? G.left * 1000 : null; st.answered = [...G.ans.keys()]; }
     if (st.ph === 'rev' || st.ph === 'end') {
-      const R = ranks(); st.res = {}; R.forEach((p, i) => { const r = G.res && G.res[p.id]; st.res[p.id] = [r ? r[0] : 0, r ? r[1] : 0, p.score, i + 1, r ? r[2] : -1, R.length]; });
-      if (st.ph === 'rev') { st.ans = q.ans; st.e = q.e || ''; }
+      const R = ranks(); st.res = {}; R.forEach((p, i) => { const r = G.res && G.res[p.id]; st.res[p.id] = [r ? r[0] : 0, r ? r[1] : 0, p.score, i + 1, r ? r[2] : null, R.length, r ? r[3] : 0, p.correct]; });
+      if (st.ph === 'rev') { st.ans = qAns(q); st.e = q.e || ''; }
     }
     if (G.mode === 'teams') st.teams = G.teams.map(t => [t.name, t.score]);
     if (G.mode === 'boss') st.boss = [G.boss.name, G.boss.hp, G.boss.max, G.boss.hearts];
@@ -989,80 +1471,90 @@ function renderLobby() {
   try { const qr = qrcode(0, 'M'); qr.addData(ROOM.url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) { $('#qr').textContent = ''; }
   $('#roomUrl').textContent = ROOM.url.replace(/^https?:\/\//, '').replace(/#.*$/, '');
   $('#roomCode').textContent = ROOM.code.replace(/(\d{3})(\d{3})/, '$1 $2');
-  $('#pcount').textContent = P.size;
-  const card = p => `<button class="pl" data-kick="${esc(p.id)}" title="Bấm để mời ${esc(p.name)} ra khỏi phòng">${AVATARS.svg(p.av, 40)}<span>${esc(p.name)}</span></button>`;
-  if (S.mode === 'teams') {
-    $('#plist').innerHTML = [0, 1].map(t => `<div class="tcol t${t}"><h3>${esc(t ? S.t2 : S.t1)} · ${[...P.values()].filter(p => p.team === t).length}</h3><div class="pgrid">${[...P.values()].filter(p => p.team === t).map(card).join('')}</div></div>`).join('');
-    $('#bShuffle').hidden = false;
-  } else { $('#plist').innerHTML = `<div class="pgrid">${[...P.values()].map(card).join('') || '<p class="muted">Chưa có ai vào phòng. Học sinh quét mã QR bằng điện thoại để vào.</p>'}</div>`; $('#bShuffle').hidden = true; }
+  $('#lobTitle').textContent = (playOverride ? 'Ải: ' + playOverride.title : 'Trận đấu') + (ROOM.cls ? ' · lớp ' + ROOM.cls.name : '');
+  $('#pcount').textContent = P.size + (ROOM.cls ? '/' + ROOM.cls.students.length : '');
+  $('#lobHint').textContent = ROOM.cls ? 'Học sinh chọn đúng tên mình trong danh sách lớp. Bấm vào tên hai lần để mời một bạn ra khỏi phòng.' : 'Bấm vào tên hai lần để mời một bạn ra khỏi phòng. Học sinh vào muộn vẫn chơi tiếp được.';
+  const card = p => `<button class="pl" data-kick="${esc(p.id)}" title="Bấm hai lần để mời ${esc(p.name)} ra khỏi phòng">${AVATARS.svg(p.av, 40)}<span>${esc(p.name)}</span></button>`;
+  if (S.mode === 'teams') { $('#plist').innerHTML = [0, 1].map(t => `<div class="tcol t${t}"><h3>${esc(t ? S.t2 : S.t1)} · ${[...P.values()].filter(p => p.team === t).length}</h3><div class="pgrid">${[...P.values()].filter(p => p.team === t).map(card).join('')}</div></div>`).join(''); $('#bShuffle').hidden = false; }
+  else { $('#plist').innerHTML = `<div class="pgrid">${[...P.values()].map(card).join('') || '<p class="muted">Chưa có ai vào phòng. Học sinh quét mã QR bằng điện thoại để vào.</p>'}</div>`; $('#bShuffle').hidden = true; }
   $('#bGo').disabled = !P.size;
 }
-$('#plist').addEventListener('click', e => { const b = e.target.closest('[data-kick]'); if (!b) return; const id = b.dataset.kick; const p = P.get(id); if (!p) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.classList.add('sure'); b.title = 'Bấm lần nữa để mời ra'; setTimeout(() => { b.dataset.sure = ''; b.classList.remove('sure'); }, 2500); return; } P.delete(id); kicked.add(id); renderLobby(); bcast(); toast('Đã mời ' + p.name + ' ra khỏi phòng'); });
+$('#plist').addEventListener('click', e => { const b = e.target.closest('[data-kick]'); if (!b) return; const id = b.dataset.kick; const p = P.get(id); if (!p) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.classList.add('sure'); setTimeout(() => { b.dataset.sure = ''; b.classList.remove('sure'); }, 2500); return; } P.delete(id); kicked.add(id); renderLobby(); bcast(); toast('Đã mời ' + p.name + ' ra khỏi phòng'); });
 $('#bShuffle').onclick = () => { const a = [...P.values()]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } a.forEach((p, i) => p.team = i % 2); renderLobby(); bcast(); };
 $('#bGo').onclick = () => start(true);
-$('#bCancel').onclick = () => { closeRoom(); show('setup'); renderSetup(); };
+$('#bCancel').onclick = () => { closeRoom(); show('setup'); renderView(); };
 
 // ---------- trận đấu ----------
-let G = null, tmr = 0;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ORD = { mc: 0, tf: 1, short: 2 };
 function start(isOnline) {
-  let Q = pool().filter(q => q.ans >= 0); if (!Q.length) return;
+  let Q = pool().filter(valid); if (!Q.length) return;
   if (S.shQ) Q = shuffle(Q); Q = Q.slice(0, S.n);
-  const qs = Q.map(q => { if (!S.shA || q.opts.some(o => /tất cả|cả .* đều|không có (đáp án|phương án)/i.test(o))) return { ...q }; const ord = shuffle([0, 1, 2, 3]); return { ...q, opts: ord.map(i => q.opts[i]), ans: ord.indexOf(q.ans) }; });
-  G = { qs, i: 0, phase: 'ask', log: [], mode: S.mode, online: !!isOnline };
+  Q.sort((a, b) => ORD[a.type] - ORD[b.type]); // theo thứ tự đề thi: Phần I, II, III
+  const qs = Q.map(q => { if (q.type !== 'mc' || !S.shA || q.opts.some(o => /tất cả|cả .* đều|không có (đáp án|phương án)/i.test(o))) return { ...q }; const ord = shuffle([0, 1, 2, 3]); return { ...q, opts: ord.map(i => q.opts[i]), ans: ord.indexOf(q.ans) }; });
+  G = { qs, i: 0, phase: 'ask', log: [], mode: S.mode, online: !!isOnline, title: playOverride ? playOverride.title : '', fr: [] };
   const n = isOnline ? Math.max(1, P.size) : S.size;
   if (S.mode === 'boss') { const b = BOSS[S.boss]; const max = Math.max(5, Math.round(n * qs.length * b.k * (isOnline ? 1.3 : 1))); G.boss = { ...b, hp: max, max, hearts: 3 }; G.count = Math.round(S.size * 0.6); }
   else if (S.mode === 'teams' || S.mode === 'duel') G.teams = [{ name: (S.mode === 'teams' ? S.t1 : S.p1) || 'Bên 1', score: 0, streak: 0 }, { name: (S.mode === 'teams' ? S.t2 : S.p2) || 'Bên 2', score: 0, streak: 0 }];
   if (isOnline) P.forEach(p => { p.score = 0; p.streak = 0; p.correct = 0; });
-  show('game'); beep(0, 0.001, 'sine', 0.0001);
-  showQ();
+  show('game'); beep(0, 0.001, 'sine', 0.0001); showQ();
+}
+function qHTML(q, rev) {
+  if (q.type === 'tf') return `<div class="tfrows">${q.st.map((s, j) => `<div class="tfr${rev ? (q.tf[j] ? ' t' : ' f') : ''}"><span class="L">${'abcd'[j]}</span><span class="tx">${mathHTML(s)}</span><span class="cnt"></span>${rev ? `<b class="tv">${q.tf[j] ? 'Đúng' : 'Sai'}</b>` : ''}</div>`).join('')}</div>`;
+  if (q.type === 'short') return `<div class="shortbox">${rev ? `<span>Đáp án: <b>${esc(q.key)}</b></span><span class="cnt"></span>` : '<span>Trả lời ngắn: tính ra kết quả là một số rồi nhập trên điện thoại</span>'}</div>`;
+  return q.opts.map((o, j) => `<div class="opt ${'ABCD'[j]}${rev && j === q.ans ? ' ok' : ''}"><span class="L">${'ABCD'[j]}</span><span>${mathHTML(o)}</span><span class="cnt"></span></div>`).join('');
 }
 function showQ() {
-  const q = G.qs[G.i]; G.phase = 'ask'; G.applied = false; G.marks = [false, false]; G.left = S.sec; G.paused = false; G.pausedMs = 0; G.ans = new Map(); G.res = null;
-  G.qStart = Date.now(); G.qEnd = G.qStart + S.sec * 1000;
-  $('#prog').innerHTML = `Câu ${G.i + 1}/${G.qs.length}<small>${G.mode === 'boss' ? 'Cả lớp đánh ' + esc(G.boss.name) : G.mode === 'teams' ? 'Hai đội' : G.mode === 'solo' ? 'Cá nhân' : 'Một đấu một'}${G.online && ROOM ? ' · mã phòng ' + ROOM.code : ''}</small>`;
-  $('#qtext').innerHTML = mathHTML(q.q) + (q.img ? `<img src="${q.img}" alt="Hình của câu hỏi">` : '');
-  $('#ans').classList.remove('rev');
-  $('#ans').innerHTML = q.opts.map((o, j) => `<div class="opt ${'ABCD'[j]}"><span class="L">${'ABCD'[j]}</span><span>${mathHTML(o)}</span><span class="cnt"></span></div>`).join('');
+  const q = G.qs[G.i]; G.phase = 'ask'; G.applied = false; G.marks = [false, false]; G.paused = false; G.pausedMs = 0; G.ans = new Map(); G.res = null;
+  G.dur = S.sec * 1000 * (q.type === 'tf' ? 2 : q.type === 'short' ? 1.5 : 1); G.left = G.dur / 1000; G.qStart = Date.now(); G.qEnd = G.qStart + G.dur;
+  $('#prog').innerHTML = `Câu ${G.i + 1}/${G.qs.length}<small>${esc(G.title ? G.title + ' · ' : '')}${G.mode === 'boss' ? 'Đánh ' + esc(G.boss.name) : G.mode === 'teams' ? 'Hai đội' : G.mode === 'solo' ? 'Cá nhân' : 'Một đấu một'}${G.online && ROOM ? ' · mã phòng ' + ROOM.code : ''}</small>`;
+  $('#qtext').innerHTML = `<span class="badge big">${q.type === 'mc' ? 'Phần I · ' : q.type === 'tf' ? 'Phần II · ' : 'Phần III · '}${TYPE[q.type]}</span>` + mathHTML(q.q) + (q.img ? `<img src="${q.img}" alt="Hình của câu hỏi">` : '');
+  $('#ans').className = 'ans ' + q.type; $('#ans').innerHTML = qHTML(q, false);
   renderSide(); renderCtrl(); hudCount(); runTimer(); bcast(true);
 }
-function hudCount() { if (!G || !G.online) return; const el = $('#hudmid'); if (G.phase === 'ask') el.innerHTML = `<div class="answered"><b>${G.ans.size}</b>/${P.size} đã trả lời</div>`; }
+function hudCount() { if (!G || !G.online) return; if (G.phase === 'ask') $('#hudmid').innerHTML = `<div class="answered"><b>${G.ans.size}</b>/${P.size} đã trả lời</div>`; }
 function runTimer() {
-  clearInterval(tmr); let lastSec = S.sec;
-  const draw = () => { const f = Math.max(0, G.left / S.sec); $('#tArc').style.strokeDashoffset = (276.5 * (1 - f)).toFixed(1); $('#tNum').textContent = Math.ceil(G.left); $('#timer').classList.toggle('low', G.left <= 5); };
+  clearInterval(tmr); let lastSec = Math.ceil(G.left);
+  const draw = () => { const f = Math.max(0, G.left / (G.dur / 1000)); $('#tArc').style.strokeDashoffset = (276.5 * (1 - f)).toFixed(1); $('#tNum').textContent = Math.ceil(G.left); $('#timer').classList.toggle('low', G.left <= 5); };
   draw();
-  tmr = setInterval(() => {
-    if (!G || G.phase !== 'ask' || G.paused) return;
-    G.left = Math.max(0, (G.qEnd - Date.now()) / 1000); const s = Math.ceil(G.left);
-    if (s !== lastSec) { lastSec = s; if (s <= 5 && s > 0) SFX.tick(); }
-    draw();
-    if (G.left <= 0 && S.autoRev) reveal();
-  }, 100);
+  tmr = setInterval(() => { if (!G || G.phase !== 'ask' || G.paused) return; G.left = Math.max(0, (G.qEnd - Date.now()) / 1000); const s = Math.ceil(G.left); if (s !== lastSec) { lastSec = s; if (s <= 5 && s > 0) SFX.tick(); } draw(); if (G.left <= 0 && S.autoRev) reveal(); }, 100);
 }
 function pause() { if (G.phase !== 'ask') return; G.paused = !G.paused; if (G.paused) { G.left = Math.max(0, (G.qEnd - Date.now()) / 1000); G.pauseAt = Date.now(); } else { G.pausedMs += Date.now() - G.pauseAt; G.qEnd = Date.now() + G.left * 1000; } renderCtrl(); bcast(); }
-function addTime() { if (G.phase !== 'ask') return; if (G.paused) G.left += 10; else G.qEnd += 10000; bcast(); }
+function addTime() { if (G.phase !== 'ask') return; if (G.paused) G.left += 10; else G.qEnd += 10000; G.dur += 10000; bcast(); }
 function reveal() {
   if (!G || G.phase !== 'ask') return; G.phase = 'rev'; SFX.reveal();
-  const q = G.qs[G.i]; $('#ans').classList.add('rev'); $$('#ans .opt')[q.ans].classList.add('ok');
+  const q = G.qs[G.i]; $('#ans').classList.add('rev'); $('#ans').innerHTML = qHTML(q, true);
   if (q.e) $('#qtext').insertAdjacentHTML('beforeend', `<span class="exp">${mathHTML(q.e)}</span>`);
   if (G.online) scoreOnline();
   renderCtrl(); bcast(true);
 }
+// chấm một câu. frac: phần điểm theo thang của Bộ (Đúng/Sai: 1 ý 0,1; 2 ý 0,25; 3 ý 0,5; 4 ý 1). ok: đúng hoàn toàn.
+function grade(q, a, ms) {
+  const sp = Math.max(0, 1 - ms / G.dur);
+  if (q.type === 'tf') { const k = a ? a.filter((x, j) => x === q.tf[j]).length : 0; const frac = [0, 0.1, 0.25, 0.5, 1][k]; return { frac, ok: k === 4, k, pts: Math.round(frac * 1000) + (k === 4 ? Math.round(200 * sp) : 0) }; }
+  const ok = q.type === 'short' ? (a != null && Math.abs(numOf(a) - numOf(q.key)) < 1e-9) : a === q.ans;
+  return { frac: ok ? 1 : 0, ok, pts: ok ? Math.round(500 + 500 * sp) : 0 };
+}
 function scoreOnline() {
-  const q = G.qs[G.i], T = S.sec * 1000, dist = [0, 0, 0, 0]; let nOk = 0, dmg = 0; const teamPts = [0, 0]; G.res = {};
-  G.ans.forEach(({ a, ms }, id) => { dist[a]++; });
+  const q = G.qs[G.i]; let nOk = 0, dmg = 0, sumFrac = 0; const teamPts = [0, 0]; G.res = {}; const fr = {};
   P.forEach(p => {
-    const r = G.ans.get(p.id);
-    if (r && r.a === q.ans) { nOk++; const pts = Math.round(500 + 500 * Math.max(0, 1 - r.ms / T)) + 50 * Math.min(p.streak, 5); p.score += pts; p.streak++; p.correct++; teamPts[p.team | 0] += pts; dmg += r.ms < 0.35 * T ? 2 : 1; G.res[p.id] = [1, pts, r.a]; }
-    else { p.streak = 0; G.res[p.id] = [0, 0, r ? r.a : -1]; }
+    const r = G.ans.get(p.id); const gr = r ? grade(q, r.a, r.ms) : { frac: 0, ok: false, pts: 0, k: 0 };
+    let pts = gr.pts; if (gr.ok) { pts += 50 * Math.min(p.streak, 5); p.streak++; p.correct++; nOk++; dmg += r.ms < 0.35 * G.dur ? 2 : 1; } else { p.streak = 0; if (gr.frac >= 0.5) dmg += 1; }
+    p.score += pts; teamPts[p.team | 0] += pts; sumFrac += gr.frac;
+    G.res[p.id] = [gr.ok ? 1 : 0, pts, r ? r.a : null, gr.frac];
+    if (p.no != null) fr[p.no] = gr.frac;
   });
-  $$('#ans .opt').forEach((el, j) => { el.querySelector('.cnt').textContent = dist[j] ? dist[j] + ' bạn' : ''; });
-  let note = `${nOk}/${P.size} đúng`;
-  if (G.mode === 'boss') { const b = G.boss; b.hp = Math.max(0, b.hp - dmg); if (nOk < P.size * 0.4) { b.hearts--; note += ' · Boss phản công'; setTimeout(() => { SFX.hurt(); toast(`${b.name} phản công! Lớp mất 1 trái tim.`); }, 450); } SFX.hit(); renderSide(true, dmg); }
-  else if (G.mode === 'teams') { G.teams.forEach((t, k) => t.score += teamPts[k]); if (nOk) SFX.point(); renderSide(true); }
-  else { if (nOk) SFX.point(); renderSide(true); }
-  G.applied = true; G.log.push({ q: q.q, r: note, ok: nOk, n: P.size });
-  $('#hudmid').innerHTML = `<div class="answered"><b>${nOk}</b>/${P.size} trả lời đúng</div>`;
+  G.fr[G.i] = fr;
+  const cnt = $$('#ans .cnt');
+  if (q.type === 'mc') { const d = [0, 0, 0, 0]; G.ans.forEach(({ a }) => d[a]++); cnt.forEach((el, j) => el.textContent = d[j] ? d[j] + ' bạn' : ''); }
+  else if (q.type === 'tf') { const d = [0, 0, 0, 0]; G.ans.forEach(({ a }) => a.forEach((x, j) => { if (x === q.tf[j]) d[j]++; })); cnt.forEach((el, j) => el.textContent = G.ans.size ? `${d[j]}/${G.ans.size} bạn chọn đúng` : ''); }
+  else { const wrong = {}; G.ans.forEach(({ a }) => { if (!(Math.abs(numOf(a) - numOf(q.key)) < 1e-9)) { const k = String(a).trim() || '(để trống)'; wrong[k] = (wrong[k] || 0) + 1; } }); const top = Object.entries(wrong).sort((x, y) => y[1] - x[1]).slice(0, 3); if (cnt[0]) cnt[0].textContent = `${nOk}/${G.ans.size} bạn đúng${top.length ? ' · hay nhầm: ' + top.map(([k, n]) => `${k} (${n})`).join(', ') : ''}`; }
+  const N = P.size || 1; const note = q.type === 'tf' ? `${nOk}/${P.size} đúng cả 4 ý · trung bình đạt ${Math.round(sumFrac / N * 100)}%` : `${nOk}/${P.size} đúng`;
+  let note2 = note;
+  if (G.mode === 'boss') { const b = G.boss; b.hp = Math.max(0, b.hp - dmg); if (sumFrac < N * 0.4) { b.hearts--; note2 += ' · Boss phản công'; setTimeout(() => { SFX.hurt(); toast(`${b.name} phản công! Lớp mất 1 trái tim.`); }, 450); } SFX.hit(); renderSide(true, dmg); }
+  else { if (G.mode === 'teams') G.teams.forEach((t, k) => t.score += teamPts[k]); if (nOk) SFX.point(); renderSide(true); }
+  G.applied = true; G.log.push({ q: q.q, type: q.type, r: note2, ok: nOk, n: P.size, frac: sumFrac / N });
+  $('#hudmid').innerHTML = `<div class="answered"><b>${nOk}</b>/${P.size} ${q.type === 'tf' ? 'đúng cả 4 ý' : 'trả lời đúng'}</div>`;
 }
 function applyManual() {
   if (G.applied) return; G.applied = true; const q = G.qs[G.i];
@@ -1070,35 +1562,26 @@ function applyManual() {
     const n = Math.max(0, Math.min(S.size, G.count | 0)); const b = G.boss;
     b.hp = Math.max(0, b.hp - n); let note = `${n}/${S.size} đúng`;
     if (n < S.size * 0.4) { b.hearts--; note += ' · Boss phản công'; setTimeout(() => { SFX.hurt(); toast(`${b.name} phản công! Lớp mất 1 trái tim.`); }, 450); }
-    G.log.push({ q: q.q, r: note }); SFX.hit(); renderSide(true, n);
+    G.log.push({ q: q.q, type: q.type, r: note }); SFX.hit(); renderSide(true, n);
   } else {
     const parts = []; G.teams.forEach((t, k) => { if (G.marks[k]) { t.score += 100 + 20 * t.streak; t.streak++; parts.push(t.name + ' đúng'); } else { t.streak = 0; parts.push(t.name + ' sai'); } });
-    if (G.marks.some(Boolean)) SFX.point(); G.log.push({ q: q.q, r: parts.join(' · ') }); renderSide(true);
+    if (G.marks.some(Boolean)) SFX.point(); G.log.push({ q: q.q, type: q.type, r: parts.join(' · ') }); renderSide(true);
   }
 }
-function next() {
-  if (G.phase === 'ask') { reveal(); return; }
-  if (!G.applied) { applyManual(); setTimeout(next2, G.mode === 'boss' ? 900 : 500); return; }
-  next2();
-}
-function next2() {
-  if (G.mode === 'boss' && (G.boss.hp <= 0 || G.boss.hearts <= 0)) return end();
-  if (G.i + 1 >= G.qs.length) return end();
-  G.i++; showQ();
-}
+function next() { if (G.phase === 'ask') { reveal(); return; } if (!G.applied) { applyManual(); setTimeout(next2, G.mode === 'boss' ? 900 : 500); return; } next2(); }
+function next2() { if (!G || G.phase === 'end') return; if (G.mode === 'boss' && (G.boss.hp <= 0 || G.boss.hearts <= 0)) return end(); if (G.i + 1 >= G.qs.length) return end(); G.i++; showQ(); }
 function renderSide(hit, dmg) {
   const side = $('#side');
   if (G.mode === 'boss') {
     const b = G.boss, f = b.hp / b.max;
-    side.innerHTML = `<div style="position:relative;text-align:center"><div id="bossArt" style="width:100%;max-width:340px;margin:0 auto">${b.svg}</div>${hit && dmg ? `<div class="dmg">−${dmg}</div>` : ''}</div>
+    side.innerHTML = `<div style="position:relative;text-align:center"><div id="bossArt" style="width:100%;max-width:300px;margin:0 auto">${b.svg}</div>${hit && dmg ? `<div class="dmg">−${dmg}</div>` : ''}</div>
       <div style="text-align:center;font-weight:800;font-size:clamp(18px,1.6vw,26px)">${esc(b.name)}</div>
       <div style="height:22px;border-radius:99px;background:#0007;overflow:hidden;border:2px solid #fff2"><div style="height:100%;width:${(f * 100).toFixed(1)}%;background:linear-gradient(90deg,#ff6b6b,#ffd25e);transition:width .6s"></div></div>
       <div style="display:flex;justify-content:space-between;font-weight:700"><span>Máu: ${b.hp}/${b.max}</span><span>Lớp: ${HEART.repeat(Math.max(0, b.hearts))}${HEART0.repeat(Math.max(0, 3 - b.hearts))}</span></div>` + (G.online && G.phase === 'rev' ? board(3) : '');
     if (hit) { const a = $('#bossArt'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
     if (!G.online) $('#hudmid').innerHTML = '';
-  } else if (G.mode === 'solo') {
-    side.innerHTML = G.phase === 'rev' ? board(6) : `<div class="bigcount"><b>${P.size}</b><span>học sinh đang chơi</span></div>`;
-  } else {
+  } else if (G.mode === 'solo') side.innerHTML = G.phase === 'rev' ? board(6) : `<div class="bigcount"><b>${P.size}</b><span>học sinh đang chơi</span></div>`;
+  else {
     const [a, c] = G.teams, tot = a.score + c.score || 1;
     side.innerHTML = G.teams.map((t, k) => `<div style="padding:14px 16px;border-radius:18px;background:${k ? 'var(--A)' : 'var(--B)'};box-shadow:0 8px 0 #0004"><div style="font-weight:700;font-size:clamp(16px,1.4vw,22px)">${esc(t.name)}</div><div style="font-weight:800;font-size:clamp(36px,4vw,68px);line-height:1">${t.score}</div><div style="font-size:14px;opacity:.9">${G.online ? [...P.values()].filter(p => p.team === k).length + ' thành viên' : t.streak >= 2 ? 'Đúng liên tiếp ' + t.streak + ' câu' : '&nbsp;'}</div></div>`).join('');
     if (!G.online) $('#hudmid').innerHTML = `<div style="width:min(520px,60%);height:16px;border-radius:99px;overflow:hidden;display:flex;border:2px solid #fff3"><div style="width:${(a.score / tot * 100).toFixed(1)}%;background:var(--B);transition:width .6s"></div><div style="flex:1;background:var(--A)"></div></div>`;
@@ -1127,42 +1610,57 @@ $('#ctrl').addEventListener('input', e => { if (e.target.id === 'mCount') G.coun
 function setCount(n) { if (G.applied) return; G.count = Math.max(0, Math.min(S.size, n)); const i = $('#mCount'); if (i) i.value = G.count; }
 function full() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => toast('Hãy bấm F11 để toàn màn hình')); else document.exitFullscreen(); } catch (e) { toast('Hãy bấm F11 để toàn màn hình'); } }
 
-// ---------- kết thúc ----------
+// ---------- kết thúc, lưu kết quả, báo cáo buổi ----------
 function end() {
+  if (!G || G.phase === 'end') return;
   clearInterval(tmr); if (G.phase === 'rev' && !G.applied) applyManual(); if (G.phase === 'ask' && G.online) { G.phase = 'rev'; scoreOnline(); }
   G.phase = 'end'; show('end'); bcast(true);
+  let savedTo = '';
+  const nAsked = G.fr.length;
+  if (G.online && ROOM && ROOM.cls && nAsked) {
+    const asked = G.qs.slice(0, nAsked); const res = {};
+    ROOM.cls.students.forEach(s => { if (![...P.values()].some(p => p.no === s.no)) return; res[s.no] = G.fr.map(f => (f && s.no in f) ? f[s.no] : null); });
+    STORE.addSession({ classId: ROOM.cls.id, title: G.title || 'Trận đấu', mode: G.mode, qs: asked.map(q => ({ qid: q.id, lesson: q.lesson || null, level: q.level || null, type: q.type, g: q.g || null, q: String(q.q).slice(0, 220) })), res });
+    savedTo = STORE.err() || `Đã lưu kết quả của ${Object.keys(res).length} học sinh vào Bản đồ chinh phục của lớp ${ROOM.cls.name}.`;
+  }
   let title, lead; const R = G.online ? ranks() : [];
   if (G.mode === 'boss') { const b = G.boss; if (b.hp <= 0) { title = 'Cả lớp chiến thắng!'; lead = `Đã hạ ${b.name} sau ${G.log.length} câu.`; SFX.win(); } else { title = `${b.name} vẫn đứng vững`; lead = `${b.name} còn ${b.hp}/${b.max} máu${b.hearts <= 0 ? ', lớp đã hết trái tim' : ''}. Chơi lại để phục thù nhé!`; } }
   else if (G.mode === 'solo') { title = R[0] ? `${R[0].name} về nhất!` : 'Kết thúc'; lead = R[0] ? `${R[0].score} điểm · ${R[0].correct}/${G.log.length} câu đúng` : ''; SFX.win(); }
   else { const [a, c] = G.teams; if (a.score === c.score) { title = 'Hoà!'; lead = `${a.name} ${a.score} – ${c.score} ${c.name}`; } else { const w = a.score > c.score ? a : c; title = `${w.name} chiến thắng!`; lead = `${a.name} ${a.score} – ${c.score} ${c.name}`; SFX.win(); } }
   const podium = R.length ? `<div class="podium">${[1, 0, 2].map(i => R[i] ? `<div class="pod p${i + 1}">${AVATARS.svg(R[i].av, 64)}<b>${esc(R[i].name)}</b><span>${R[i].score} điểm</span><div class="stand">${i + 1}</div></div>` : '').join('')}</div>` : '';
-  const full = R.length > 3 ? `<details><summary>Xem toàn bộ ${R.length} học sinh</summary><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Câu đúng</th><th>Điểm</th></tr></thead><tbody>${R.map((p, i) => `<tr><td class="n">${i + 1}</td><td>${esc(p.name)}</td><td class="n">${p.correct}/${G.log.length}</td><td class="n">${p.score}</td></tr>`).join('')}</tbody></table></details>` : '';
-  $('#endbox').innerHTML = `<h2>${esc(title)}</h2><p class="lead">${esc(lead)}</p>${podium}
-    <div class="row" style="justify-content:center"><button class="btn gold" id="eAgain">Chơi lại${G.online ? ' cùng phòng' : ''}</button><button class="btn" id="eSetup">Về màn thiết lập</button><button class="btn" id="eCsv" ${downloads || !(window.claude && claude.use) ? '' : 'hidden'}>Tải kết quả (.csv)</button></div>${full}
+  let rep = '';
+  if (G.online && nAsked) {
+    const lv = {}; G.qs.slice(0, nAsked).forEach((q, i) => { const k = q.level || 'khac'; Object.values(G.fr[i] || {}).forEach(v => { (lv[k] || (lv[k] = [0, 0]))[0] += v; lv[k][1]++; }); });
+    const hard = G.log.filter(l => l.frac != null).sort((a, b) => a.frac - b.frac).slice(0, 3);
+    let roster = '';
+    if (ROOM && ROOM.cls) {
+      const per = [...P.values()].filter(p => p.no != null).map(p => ({ p, pct: G.fr.reduce((a, f) => a + ((f && f[p.no]) || 0), 0) / nAsked }));
+      roster = `<h4>Dưới 50% điểm</h4><p>${per.filter(x => x.pct < 0.5).sort((a, b) => a.pct - b.pct).map(x => esc(x.p.name) + ` <span class="muted">(${Math.round(x.pct * 100)}%)</span>`).join(', ') || '<span class="muted">Không có.</span>'}</p><h4>Không vào phòng</h4><p>${ROOM.cls.students.filter(s => ![...P.values()].some(p => p.no === s.no)).map(s => esc(s.name)).join(', ') || '<span class="muted">Đủ cả lớp.</span>'}</p>`;
+    }
+    rep = `<details class="rep"><summary>Báo cáo buổi học cho thầy cô (có tên học sinh: nên mở khi không chiếu)</summary><h4>Theo mức độ nhận thức</h4>${lvBars(lv)}<h4>Câu làm kém nhất</h4><ol class="hard">${hard.map(l => `<li>${mathHTML(l.q)} <span class="muted">· đạt ${Math.round(l.frac * 100)}%</span></li>`).join('')}</ol>${roster}</details>`;
+  }
+  const fullTbl = R.length > 3 ? `<details><summary>Xem toàn bộ ${R.length} học sinh</summary><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Câu đúng</th><th>Điểm</th></tr></thead><tbody>${R.map((p, i) => `<tr><td class="n">${i + 1}</td><td>${esc(p.name)}</td><td class="n">${p.correct}/${G.log.length}</td><td class="n">${p.score}</td></tr>`).join('')}</tbody></table></details>` : '';
+  $('#endbox').innerHTML = `<h2>${esc(title)}</h2><p class="lead">${esc(lead)}</p>${savedTo ? `<p class="note okc">${esc(savedTo)}</p>` : ''}${podium}
+    <div class="row" style="justify-content:center"><button class="btn gold" id="eAgain">Chơi lại${G.online ? ' cùng phòng' : ''}</button><button class="btn" id="eSetup">Về màn thiết lập</button>${ROOM && ROOM.cls ? '<button class="btn" id="eMap">Xem Bản đồ chinh phục</button>' : ''}<button class="btn" id="eCsv">Tải kết quả (.csv)</button></div>${rep}${fullTbl}
     <table><thead><tr><th>Câu</th><th>Nội dung</th><th>Kết quả</th></tr></thead><tbody>${G.log.map((l, i) => `<tr><td class="n">${i + 1}</td><td>${mathHTML(l.q)}</td><td>${esc(l.r)}</td></tr>`).join('')}</tbody></table>`;
 }
-let downloads = null; try { if (window.claude && claude.use) claude.use('downloads').then(d => { downloads = d; }).catch(() => {}); } catch (e) {}
-function csvText() {
-  const rows = [['Câu', 'Nội dung', 'Kết quả'], ...G.log.map((l, i) => [i + 1, l.q, l.r])];
-  if (G.online) { rows.push([], ['Hạng', 'Học sinh', 'Câu đúng', 'Điểm']); ranks().forEach((p, i) => rows.push([i + 1, p.name, p.correct, p.score])); }
-  return '﻿' + rows.map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
-}
-$('#endbox').addEventListener('click', async e => {
+$('#endbox').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'eAgain') { if (G.online) { G = null; show('lobby'); renderLobby(); bcast(true); } else start(false); }
-  else if (b.id === 'eSetup') { if (G.online) closeRoom(); G = null; show('setup'); renderSetup(); }
+  else if (b.id === 'eSetup' || b.id === 'eMap') { if (b.id === 'eMap') { S.mapCls = ROOM.cls.id; S.view = 'map'; const g = G.qs.find(q => q.g); if (g) S.mapG = g.g; S.mapView = 'map'; persist(); } if (G.online) closeRoom(); G = null; show('setup'); renderView(); }
   else if (b.id === 'eCsv') {
-    const csv = csvText();
-    if (downloads) { try { await downloads.save({ filename: 'ket-qua-dau-truong-toan.csv', data: csv }); toast('Đã lưu kết quả'); } catch (err) { if (!err || err.code !== 'declined') toast('Không lưu được file'); } }
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'ket-qua-dau-truong-toan.csv'; a.click(); }
+    const rows = [['Câu', 'Loại', 'Nội dung', 'Kết quả'], ...G.log.map((l, i) => [i + 1, TYPE[l.type] || '', l.q, l.r])];
+    if (G.online) { rows.push([], ['Hạng', 'STT', 'Học sinh', 'Câu đúng', 'Điểm', ...G.log.map((l, i) => 'Câu ' + (i + 1) + ' (%)')]); ranks().forEach((p, i) => rows.push([i + 1, p.no ?? '', p.name, p.correct, p.score, ...G.fr.map(f => p.no != null && f && p.no in f ? Math.round(f[p.no] * 100) : '')])); }
+    download(`ket-qua-${STORE.today()}.csv`, csv(rows), 'text/csv');
   }
 });
 $('#bStart').onclick = () => { if (S.way === 'phone') openRoom(); else start(false); };
 
 // ---------- phím tắt ----------
 document.addEventListener('keydown', e => {
-  if (!$('#lobby').hidden && e.key === 'Enter' && P.size && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); start(true); return; }
-  if (!G || $('#game').hidden) return; if (/INPUT|TEXTAREA/.test(document.activeElement.tagName) && e.key !== 'Enter') return;
+  if (!$('#modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
+  if (!$('#lobby').hidden && e.key === 'Enter' && P.size && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); start(true); return; }
+  if (!G || $('#game').hidden) return; if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && e.key !== 'Enter') return;
   if (e.key === ' ') { e.preventDefault(); if (G.phase === 'ask') reveal(); }
   else if (e.key === 'Enter') { e.preventDefault(); next(); }
   else if (e.key === 'p' || e.key === 'P') pause();
@@ -1173,7 +1671,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowDown' && G.phase === 'rev' && !G.online && G.mode === 'boss') { e.preventDefault(); setCount(G.count - 1); }
 });
 window.addEventListener('beforeunload', () => { if (NETC) try { NETC.clearRetained(); } catch (e) {} });
-renderSetup();
+renderView();
 }
 </script>
 </body>
