@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#10302c">
+<title>Đấu trường Toán · Học sinh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<style>
+/* VOICE: tay cầm chơi game của học sinh — to, nhanh, khó bấm nhầm.
+   IDEA: bốn viên phấn màu thành bốn nút bấm lớn.
+   PICTURE: nhân vật đại diện của em và bốn nút đáp án.
+   COLOUR and TYPE: nền bảng xanh, phấn trắng, vàng nhấn; Be Vietnam Pro đậm.
+   LAYOUT: một cột, nút chiếm gần hết màn hình điện thoại. */
+:root{color-scheme:dark;--bg:#10302c;--panel:#173f3a;--ink:#f3f0e6;--muted:#b9c9c2;--line:#2c5a53;--gold:#ffd25e;--A:#e4573d;--B:#3a7be0;--C:#e3a317;--D:#2c9f68}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Be Vietnam Pro",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;font-weight:700;font-size:14px;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e4573d;margin-right:6px}.dot.on{background:#3ddc84}
+.scr{padding:8px 16px 28px;max-width:560px;margin:0 auto}
+h1{margin:6px 0 14px;font-size:28px;line-height:1.1;font-weight:800}
+.inp{width:100%;min-height:52px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:#0e2723;font-size:20px;font-weight:700}
+.inp:focus{border-color:var(--gold);outline:none}
+label.f{display:grid;gap:6px;margin-bottom:14px;font-weight:600}
+.avs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.avs button{display:grid;place-items:center;aspect-ratio:1;border-radius:16px;border:3px solid transparent;background:var(--panel)}
+.avs button[aria-pressed=true]{border-color:var(--gold);background:#24524b}
+.go{width:100%;min-height:58px;border:0;border-radius:16px;background:var(--gold);color:#1b1a12;font-size:20px;font-weight:800}
+.go:disabled{opacity:.5}
+.center{text-align:center;padding-top:6vh}
+.center .big{font-size:26px;font-weight:800;margin:10px 0 4px}
+.muted{color:var(--muted)}
+.team{display:inline-block;margin-top:10px;padding:6px 16px;border-radius:999px;font-weight:800}
+.bar{height:8px;border-radius:99px;background:#ffffff22;overflow:hidden;margin:4px 0 12px}.bar i{display:block;height:100%;background:var(--gold);transition:width .2s linear}
+.q{background:#f7f4ea;color:#17221f;border-radius:16px;padding:12px 14px;font-weight:700;font-size:17px;margin-bottom:12px;max-height:34vh;overflow:auto}
+.q .katex{font-size:1.02em}
+.opts{display:grid;gap:10px}
+.o{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:0;border-radius:16px;color:#fff;font-size:18px;font-weight:700;text-align:left;box-shadow:0 5px 0 #0004}
+.o:active{transform:translateY(3px);box-shadow:0 2px 0 #0004}
+.o b{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:11px;background:#fff3;font-size:20px}
+.o.A{background:var(--A)}.o.B{background:var(--B)}.o.C{background:var(--C)}.o.D{background:var(--D)}
+.o.sel{outline:4px solid var(--gold);outline-offset:3px}.opts.locked .o:not(.sel){opacity:.35}
+.res{font-size:64px;font-weight:800;line-height:1;margin-top:4vh}.res.ok{color:#3ddc84}.res.no{color:#ff7a6b}
+.pts{font-size:28px;font-weight:800;color:var(--gold);margin:8px 0}
+.card{background:var(--panel);border-radius:16px;padding:12px 14px;margin-top:14px;text-align:left}
+</style>
+</head>
+<body>
+<div class="top"><span><span class="dot" id="dot"></span><span id="netTxt">Đang kết nối…</span></span><span id="who"></span></div>
+
+<section class="scr" id="sJoin">
+  <h1>Vào Đấu trường Toán</h1>
+  <label class="f" id="codeBox">Mã phòng (xem trên TV)<input class="inp" id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 chữ số"></label>
+  <label class="f">Tên của em<input class="inp" id="name" maxlength="20" autocomplete="nickname" placeholder="Ví dụ: Minh Anh"></label>
+  <div class="f" style="font-weight:600;margin-bottom:6px">Chọn nhân vật</div>
+  <div class="avs" id="avs"></div>
+  <button class="go" id="bJoin">Vào phòng</button>
+  <p class="muted" id="joinMsg" style="font-size:14px"></p>
+  <p class="muted" style="font-size:13px">Chỉ cần nhập tên gọi hoặc biệt danh, không cần họ tên đầy đủ.</p>
+</section>
+
+<section class="scr center" id="sWait" hidden>
+  <div id="meAv"></div>
+  <div class="big" id="meName"></div>
+  <div id="meTeam"></div>
+  <p class="muted" id="waitTxt">Đã vào phòng. Chờ thầy cô bắt đầu…</p>
+</section>
+
+<section class="scr" id="sQ" hidden>
+  <div style="display:flex;justify-content:space-between;font-weight:800"><span id="qNo"></span><span id="qLeft"></span></div>
+  <div class="bar"><i id="qBar"></i></div>
+  <div class="q" id="qText"></div>
+  <div class="opts" id="opts"></div>
+  <p class="muted center" id="sentTxt" style="padding-top:12px" hidden></p>
+</section>
+
+<section class="scr center" id="sRes" hidden>
+  <div class="res" id="rBig"></div>
+  <div class="pts" id="rPts"></div>
+  <div id="rInfo" class="muted"></div>
+  <div class="card" id="rAns"></div>
+</section>
+
+<section class="scr center" id="sEnd" hidden>
+  <div id="eAv"></div>
+  <div class="big" id="eRank"></div>
+  <div class="pts" id="eScore"></div>
+  <p class="muted" id="eInfo"></p>
+</section>
+
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/mqtt.min.js"></script>
+<script>/* ===== Đường truyền TV ⇄ điện thoại: MQTT qua máy chủ trung gian công cộng, mã hoá AES-GCM theo mã phòng ===== */
+const NET = (() => {
+  const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const rid = (n = 8) => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
+  async function keys(code) {
+    const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('dau-truong-toan/v1/khoa'), iterations: 120000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const tb = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('dau-truong-toan/v1/kenh/' + code)));
+    return { key, topic: 'dtt1/' + [...tb.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('') };
+  }
+  async function seal(key, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj)))); const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out; }
+  async function unseal(key, u8) { return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12) }, key, u8.slice(12)))); }
+
+  // role: 'tv' (chủ phòng) hoặc 'hs' (học sinh)
+  async function join(code, role, onMsg, onStatus) {
+    const { key, topic } = await keys(code);
+    const inT = topic + (role === 'tv' ? '/p' : '/s'), outT = topic + (role === 'tv' ? '/s' : '/p');
+    const seen = new Set(), seenQ = [];
+    const handle = async (u8) => {
+      if (!u8 || !u8.length) return;
+      let m; try { m = await unseal(key, u8); } catch (e) { return; }
+      if (m.mid) { if (seen.has(m.mid)) return; seen.add(m.mid); seenQ.push(m.mid); if (seenQ.length > 800) seen.delete(seenQ.shift()); }
+      onMsg(m);
+    };
+    // chế độ thử trên một máy: ?local
+    if (/[?&]local\b/.test(location.search)) {
+      const bc = new BroadcastChannel(topic);
+      bc.onmessage = e => { if (e.data.t === inT) handle(new Uint8Array(e.data.d)); };
+      setTimeout(() => onStatus && onStatus(1, 1), 50);
+      return { async send(obj) { const d = await seal(key, { ...obj, mid: rid() }); bc.postMessage({ t: outT, d }); }, clearRetained() {}, close() { bc.close(); }, live: () => 1 };
+    }
+    if (!window.mqtt) throw new Error('Thiếu thư viện kết nối');
+    const clients = BROKERS.map(url => {
+      const c = mqtt.connect(url, { clientId: 'dtt_' + rid(6), clean: true, keepalive: 30, reconnectPeriod: 4000, connectTimeout: 9000, protocolVersion: 4 });
+      c.ok = false;
+      c.on('connect', () => { c.ok = true; c.subscribe(inT, { qos: 0 }); report(); if (c.onUp) c.onUp(); });
+      c.on('close', () => { c.ok = false; report(); });
+      c.on('offline', () => { c.ok = false; report(); });
+      c.on('error', () => {});
+      c.on('message', (t, payload) => { if (t === inT) handle(new Uint8Array(payload)); });
+      return c;
+    });
+    const live = () => clients.filter(c => c.ok).length;
+    function report() { onStatus && onStatus(live(), clients.length); }
+    const api = {
+      async send(obj, retain = false) { const d = await seal(key, { ...obj, mid: rid() }); for (const c of clients) if (c.ok) c.publish(outT, d, { qos: 0, retain }); },
+      clearRetained() { for (const c of clients) if (c.ok) c.publish(outT, new Uint8Array(0), { qos: 0, retain: true }); },
+      close() { for (const c of clients) try { c.end(true); } catch (e) {} },
+      live, onUp: null,
+    };
+    clients.forEach(c => { c.onUp = () => api.onUp && api.onUp(); });
+    return api;
+  }
+  return { join, rid };
+})();
+</script>
+<script>/* Hình đại diện tự vẽ cho học sinh: 8 nhân vật hình khối có mắt */
+const AVATARS = (() => {
+  const C = ['#e4573d', '#3a7be0', '#e3a317', '#2c9f68', '#9b5de5', '#f15bb5', '#00b4d8', '#ff8c42'];
+  const S = [
+    '<circle cx="32" cy="34" r="24"/>',
+    '<rect x="9" y="11" width="46" height="46" rx="10"/>',
+    '<path d="M32 6 59 56H5z"/>',
+    '<path d="M32 4l7.6 17.4 18.9 1.8-14.3 12.5 4.2 18.6L32 44.6 15.6 54.3l4.2-18.6L5.5 23.2l18.9-1.8z"/>',
+    '<path d="M32 6 55 19v26L32 58 9 45V19z"/>',
+    '<path d="M32 4 58 32 32 60 6 32z"/>',
+    '<path d="M32 57 9 34A13 13 0 0 1 32 14a13 13 0 0 1 23 20z"/>',
+    '<path d="M44 8a26 26 0 1 0 12 34A20 20 0 0 1 44 8z"/>',
+  ];
+  const EYES = ['<circle cx="25" cy="33" r="4.2" fill="#fff"/><circle cx="39" cy="33" r="4.2" fill="#fff"/><circle cx="25.8" cy="34" r="2" fill="#102"/><circle cx="39.8" cy="34" r="2" fill="#102"/>'];
+  const svg = (i, size = 48) => { i = ((i | 0) % 8 + 8) % 8; return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><g fill="${C[i]}">${S[i]}</g>${i === 7 ? '<circle cx="22" cy="33" r="4" fill="#fff"/><circle cx="22.6" cy="34" r="2" fill="#102"/>' : EYES[0]}</svg>`; };
+  return { svg, n: 8, color: i => C[((i | 0) % 8 + 8) % 8] };
+})();
+</script>
+<script>{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function mathHTML(s) {
+  const parts = String(s || '').split('$'); let h = '';
+  parts.forEach((p, i) => {
+    if (i % 2 === 0 || (i === parts.length - 1 && parts.length % 2 === 0)) h += esc(i % 2 ? '$' + p : p);
+    else if (window.katex) { try { h += katex.renderToString(p, { throwOnError: false, output: 'html' }); } catch (e) { h += esc(p); } }
+    else h += esc(p);
+  });
+  return h;
+}
+const show = id => ['sJoin', 'sWait', 'sQ', 'sRes', 'sEnd'].forEach(k => $('#' + k).hidden = k !== id);
+const SK = 'dtt.hs' + ((location.search.match(/[?&]p=(\w+)/) || [])[1] || '');
+let me = (() => { try { return JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { return null; } })() || {};
+if (!me.id) me.id = NET.rid(8);
+me.av = me.av ?? Math.floor(Math.random() * AVATARS.n);
+const saveMe = () => { try { localStorage.setItem(SK, JSON.stringify(me)); } catch (e) {} };
+let code = (location.hash.match(/\d{6}/) || [])[0] || '', net = null, joined = false, st = null, offset = 0, sentA = null, sentTimer = 0, lastQ = -1, joinTimer = 0, timerT = 0;
+
+$('#avs').innerHTML = Array.from({ length: AVATARS.n }, (_, i) => `<button data-av="${i}" aria-pressed="${i === me.av}" aria-label="Nhân vật ${i + 1}">${AVATARS.svg(i, 46)}</button>`).join('');
+$('#avs').onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; me.av = +b.dataset.av; document.querySelectorAll('#avs button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+$('#name').value = me.name || '';
+if (code) { $('#code').value = code; $('#codeBox').hidden = true; }
+$('#code').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
+
+async function connect(c) {
+  if (net && code === c) return; if (net) net.close();
+  code = c; $('#netTxt').textContent = 'Đang kết nối…';
+  net = await NET.join(code, 'hs', onState, (live) => { $('#dot').classList.toggle('on', !!live); $('#netTxt').textContent = live ? 'Đã kết nối' : 'Mất kết nối, đang thử lại…'; });
+  net.onUp = () => { net.send({ t: 'hello' }); if (joined) sendJoin(); };
+}
+function sendJoin() { if (!net) return; net.send({ t: 'join', id: me.id, name: me.name, av: me.av }); }
+$('#bJoin').onclick = async () => {
+  const c = $('#code').value.trim(), n = $('#name').value.trim();
+  if (!/^\d{6}$/.test(c)) { $('#joinMsg').textContent = 'Mã phòng gồm 6 chữ số, xem trên màn hình TV.'; return; }
+  if (!n) { $('#joinMsg').textContent = 'Hãy nhập tên của em.'; $('#name').focus(); return; }
+  me.name = n.slice(0, 20); me.code = c; saveMe();
+  $('#bJoin').disabled = true; $('#joinMsg').textContent = 'Đang vào phòng…';
+  try { await connect(c); } catch (err) { $('#joinMsg').textContent = 'Không kết nối được. Kiểm tra mạng rồi thử lại.'; $('#bJoin').disabled = false; return; }
+  joined = true; sendJoin(); net.send({ t: 'hello' });
+  clearInterval(joinTimer); joinTimer = setInterval(() => { if (!inRoom()) sendJoin(); }, 2500);
+  setTimeout(() => { if (!inRoom()) { $('#joinMsg').textContent = 'Chưa thấy phòng này. Kiểm tra lại mã phòng trên TV.'; $('#bJoin').disabled = false; } }, 9000);
+};
+function inRoom() { if (!st) return false; if (st.ph === 'lobby') return (st.players || []).some(p => p[0] === me.id); return st.team ? me.id in st.team : false; }
+
+function onState(s) {
+  if (s.t !== 's') return; st = s; offset = s.now - Date.now();
+  if (s.ph === 'closed') { show('sWait'); $('#waitTxt').textContent = 'Phòng đã đóng. Cảm ơn em đã tham gia!'; return; }
+  if ((s.kicked || []).includes(me.id)) { joined = false; show('sJoin'); $('#joinMsg').textContent = 'Thầy cô đã mời em ra khỏi phòng.'; $('#bJoin').disabled = false; return; }
+  if (!joined) return;
+  $('#who').innerHTML = esc(me.name || '');
+  if (!inRoom()) { sendJoin(); if (s.ph === 'lobby') return; }
+  const team = s.ph === 'lobby' ? ((s.players || []).find(p => p[0] === me.id) || [])[3] : s.team && s.team[me.id];
+  const teamName = s.mode === 'teams' ? (s.ph === 'lobby' ? (s.teams || [])[team] : (s.teams || [])[team] && s.teams[team][0]) : null;
+  if (s.ph === 'lobby') {
+    show('sWait'); $('#meAv').innerHTML = AVATARS.svg(me.av, 110); $('#meName').textContent = me.name;
+    $('#meTeam').innerHTML = teamName ? `<span class="team" style="background:${team ? 'var(--A)' : 'var(--B)'}">${esc(teamName)}</span>` : '';
+    $('#waitTxt').textContent = 'Đã vào phòng. Chờ thầy cô bắt đầu…'; return;
+  }
+  if (s.ph === 'q') {
+    if (lastQ !== s.qi) { lastQ = s.qi; sentA = null; clearTimeout(sentTimer); renderQ(s); }
+    const done = (s.answered || []).includes(me.id);
+    if (sentA != null && !done) { clearTimeout(sentTimer); sentTimer = setTimeout(() => { if (st && st.ph === 'q' && st.qi === s.qi) net.send({ t: 'ans', id: me.id, qi: s.qi, a: sentA }); }, 1500); }
+    if (done) { $('#sentTxt').textContent = sentA != null ? `Đã gửi đáp án ${'ABCD'[sentA]}. Chờ các bạn khác…` : 'Đã gửi đáp án. Chờ các bạn khác…'; $('#sentTxt').hidden = false; $('#opts').classList.add('locked'); }
+    show('sQ'); runTimer(s); return;
+  }
+  clearInterval(timerT);
+  const r = s.res && s.res[me.id];
+  if (s.ph === 'rev') {
+    show('sRes'); const ok = r && r[0];
+    $('#rBig').textContent = ok ? 'Đúng!' : (r && r[4] >= 0 ? 'Sai rồi' : 'Hết giờ'); $('#rBig').className = 'res ' + (ok ? 'ok' : 'no');
+    $('#rPts').textContent = ok ? '+' + r[1] + ' điểm' : '+0';
+    $('#rInfo').textContent = r ? `Tổng ${r[2]} điểm · hạng ${r[3]}/${r[5]}` : '';
+    $('#rAns').innerHTML = s.q ? `<b>Đáp án đúng: ${'ABCD'[s.ans]}.</b> ${mathHTML(s.q.opts[s.ans])}${s.e ? `<div class="muted" style="margin-top:6px">${mathHTML(s.e)}</div>` : ''}` : '';
+    if (s.mode === 'boss' && s.boss) $('#rInfo').textContent += ` · ${s.boss[0]} còn ${s.boss[1]}/${s.boss[2]} máu`;
+    if (s.mode === 'teams' && s.teams) $('#rInfo').textContent += ` · ${s.teams.map(t => t[0] + ' ' + t[1]).join(' – ')}`;
+    return;
+  }
+  if (s.ph === 'end') {
+    show('sEnd'); $('#eAv').innerHTML = AVATARS.svg(me.av, 110);
+    $('#eRank').textContent = r ? (r[3] === 1 ? 'Em về nhất!' : `Em xếp hạng ${r[3]}/${r[5]}`) : 'Trận đấu đã kết thúc';
+    $('#eScore').textContent = r ? r[2] + ' điểm' : '';
+    $('#eInfo').textContent = s.mode === 'boss' && s.boss ? (s.boss[1] <= 0 ? `Cả lớp đã hạ ${s.boss[0]}!` : `${s.boss[0]} vẫn còn ${s.boss[1]} máu.`) : s.mode === 'teams' && s.teams ? s.teams.map(t => t[0] + ' ' + t[1]).join(' – ') : '';
+  }
+}
+function renderQ(s) {
+  $('#qNo').textContent = `Câu ${s.qi + 1}/${s.n}`;
+  $('#qText').innerHTML = mathHTML(s.q.q) + (s.q.img ? '<div class="muted" style="font-size:14px;margin-top:6px">Xem hình trên màn hình lớn.</div>' : '');
+  $('#opts').classList.remove('locked'); $('#sentTxt').hidden = true;
+  $('#opts').innerHTML = s.q.opts.map((o, j) => `<button class="o ${'ABCD'[j]}" data-a="${j}"><b>${'ABCD'[j]}</b><span>${mathHTML(o)}</span></button>`).join('');
+}
+$('#opts').onclick = e => {
+  const b = e.target.closest('[data-a]'); if (!b || !st || st.ph !== 'q' || sentA != null) return;
+  sentA = +b.dataset.a; b.classList.add('sel'); $('#opts').classList.add('locked');
+  $('#sentTxt').textContent = `Đang gửi đáp án ${'ABCD'[sentA]}…`; $('#sentTxt').hidden = false;
+  if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+  net.send({ t: 'ans', id: me.id, qi: st.qi, a: sentA });
+};
+function runTimer(s) {
+  clearInterval(timerT);
+  const tick = () => { const left = s.end ? Math.max(0, s.end - (Date.now() + offset)) : (s.left || 0); $('#qLeft').textContent = Math.ceil(left / 1000) + ' giây'; $('#qBar').style.width = Math.min(100, left / (s.dur || 30000) * 100) + '%'; };
+  tick(); if (s.end) timerT = setInterval(tick, 200);
+}
+if (me.code && code && me.code === code && me.name) { $('#bJoin').click(); }
+}
+</script>
+</body>
+</html>
