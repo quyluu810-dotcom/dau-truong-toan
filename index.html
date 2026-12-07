@@ -202,7 +202,7 @@ details{margin:14px 0;text-align:left}summary{cursor:pointer;font-weight:700;pad
 .step input{width:84px;text-align:center;font-size:26px;font-weight:800;min-height:46px;border-radius:12px;border:1px solid var(--line);background:#0e2723}
 .team{min-height:52px;padding:0 18px;border-radius:14px;border:2px solid var(--line);background:var(--panel2);font-weight:800;font-size:17px}
 .team[aria-pressed=true]{background:var(--gold);color:#1b1a12;border-color:var(--gold)}
-@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.side{width:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.ans{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){#game{overflow:auto;grid-template-rows:auto auto auto}.stage{grid-template-columns:minmax(0,1fr)}.qbox{grid-template-rows:auto auto}.qtext{max-height:none}.side{width:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.ans{grid-template-columns:minmax(0,1fr)}.opt{min-height:60px}}
 </style>
 <section id="game" hidden>
   <div class="hud">
