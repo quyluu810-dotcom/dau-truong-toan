@@ -215,6 +215,7 @@ ol.hard{padding-left:22px;margin:6px 0}ol.hard li{margin:4px 0}
 .rstand{width:100%;border-radius:12px 12px 0 0;background:#ffffff14}.p1 .rstand{height:90px;background:#ffd25e33}.p2 .rstand{height:62px}.p3 .rstand{height:42px}
 .rlist{max-width:640px;margin:0 auto;padding-left:34px}.rlist li{padding:6px 4px;border-bottom:1px solid var(--line)}.rlist li::marker{font-weight:800;color:var(--muted)}
 .rlist li{display:list-item}.rlist li>*{vertical-align:middle}.rlist .nm{display:inline-block;min-width:55%;font-weight:700}.rlist b{float:right;display:inline-flex;align-items:center;gap:4px;color:var(--gold)}.rlist .muted{font-size:13px}
+.shbox{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:18px;align-items:start}.shqr{background:#fff;border-radius:16px;padding:10px}.shqr svg{display:block;width:100%;height:auto}@media(max-width:700px){.shbox{grid-template-columns:1fr}}
 .rprog{max-width:640px;margin:12px auto 0;padding:10px 14px;border-radius:12px;background:#ffd25e14;border:1px dashed #ffd25e66}
 #rankBox:fullscreen{overflow:auto;padding:4vh 6vw;font-size:1.6em;border-radius:0}#rankBox:fullscreen .rtitle{font-size:2em}#rankBox:fullscreen .rpodium,#rankBox:fullscreen .rlist,#rankBox:fullscreen .rprog{max-width:1100px}#rankBox:fullscreen .rmed{width:80px;height:80px;font-size:36px}#rankBox:fullscreen .p1 .rstand{height:160px}#rankBox:fullscreen .p2 .rstand{height:110px}#rankBox:fullscreen .p3 .rstand{height:74px}#rankBox:fullscreen svg{width:30px;height:30px}
 #modal{position:fixed;inset:0;z-index:30;background:#0009;display:grid;place-items:center;padding:16px}
@@ -1131,6 +1132,92 @@ const QCODE = (() => {
   return { result, readResults, pack, unpack };
 })();
 </script>
+<script>/* ===== Bảng xếp hạng cho học sinh: ảnh chụp bảng (gói trong link) + bản mới nhất gửi qua máy chủ trung gian, mã hoá AES-GCM theo mã chia sẻ của lớp ===== */
+const BXH = (() => {
+  const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+  const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+  const hashName = n => fnv('bxh|' + fold(n)).slice(0, 6);
+  const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const newKey = () => [...crypto.getRandomValues(new Uint8Array(10))].map(x => ABC[x % ABC.length]).join('');
+  const isLocal = () => /[?&]local\b/.test(location.search);
+
+  async function keys(code) {
+    const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('dau-truong-toan/v1/bxh'), iterations: 60000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const tb = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('dau-truong-toan/v1/bxh-kenh/' + code)));
+    return { key, topic: 'dtt1/bxh/' + [...tb.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('') };
+  }
+  async function seal(key, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj)))); const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out; }
+  async function unseal(key, u8) { return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12) }, key, u8.slice(12)))); }
+
+  // thư viện kết nối chỉ tải khi cần
+  let loading = null;
+  function lib() {
+    if (window.mqtt) return Promise.resolve();
+    if (!loading) loading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'vendor/mqtt.min.js'; s.onload = res; s.onerror = () => { loading = null; rej(new Error('Không tải được thư viện kết nối')); }; document.head.appendChild(s); });
+    return loading;
+  }
+  const b64 = u8 => { let s = ''; for (const x of u8) s += String.fromCharCode(x); return btoa(s); };
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+  // gửi bảng mới nhất (giữ lại trên máy chủ cho người mở sau); trả về số máy chủ đã nhận
+  async function publish(code, obj, wait = 9000) {
+    const { key, topic } = await keys(code); const d = await seal(key, obj);
+    if (isLocal()) { localStorage.setItem('dtt.fake.' + topic, b64(d)); return 1; }
+    await lib();
+    return new Promise(res => {
+      let ok = 0, left = BROKERS.length; const cs = [];
+      const done = () => { if (--left <= 0) finish(); };
+      const finish = () => { clearTimeout(t); cs.forEach(c => { try { c.end(true); } catch (e) {} }); res(ok); finish.done = true; };
+      const t = setTimeout(finish, wait);
+      for (const url of BROKERS) {
+        const c = mqtt.connect(url, { clientId: 'dttb_' + newKey(), clean: true, connectTimeout: 7000, reconnectPeriod: 0, protocolVersion: 4 }); cs.push(c); let fin = false;
+        const once = () => { if (!fin) { fin = true; done(); } };
+        c.on('connect', () => c.publish(topic, d, { qos: 1, retain: true }, err => { if (!err) ok++; once(); }));
+        c.on('error', once); c.on('close', once);
+      }
+    });
+  }
+  // lấy bảng mới nhất; null nếu không lấy được
+  async function fetch(code, wait = 7000) {
+    const { key, topic } = await keys(code);
+    if (isLocal()) { const s = localStorage.getItem('dtt.fake.' + topic); if (!s) return null; try { return await unseal(key, unb64(s)); } catch (e) { return null; } }
+    await lib();
+    return new Promise(res => {
+      let best = null, left = BROKERS.length; const cs = [];
+      const finish = () => { clearTimeout(t); cs.forEach(c => { try { c.end(true); } catch (e) {} }); res(best); };
+      const t = setTimeout(finish, wait);
+      const done = () => { if (--left <= 0) finish(); };
+      for (const url of BROKERS) {
+        const c = mqtt.connect(url, { clientId: 'dttb_' + newKey(), clean: true, connectTimeout: 6000, reconnectPeriod: 0, protocolVersion: 4 }); cs.push(c); let fin = false;
+        const once = () => { if (!fin) { fin = true; done(); } };
+        // bản giữ lại đến ngay sau khi đăng kí; chờ thêm một chút rồi coi như máy chủ này không có
+        c.on('connect', () => { c.subscribe(topic, { qos: 0 }); setTimeout(once, 2500); });
+        c.on('message', async (tp, payload) => { if (tp !== topic || !payload || !payload.length) return once(); try { const o = await unseal(key, new Uint8Array(payload)); if (o && o.v === 1 && (!best || (o.at || 0) > (best.at || 0))) best = o; } catch (e) {} once(); });
+        c.on('error', once); c.on('close', once);
+      }
+    });
+  }
+
+  // ảnh chụp bảng: chỉ ghi tên 10 bạn đầu (cả kì hoặc tuần); các bạn khác chỉ có mã băm tên để tự tìm mình
+  function snapshot(cls, rows, ws) {
+    const has = rows.filter(r => r.played > 0 || r.gain > 0);
+    const topAll = new Set(has.slice().sort((a, b) => b.stars - a.stars || b.passed - a.passed).slice(0, 10).map(r => r.no));
+    const topWeek = new Set(has.filter(r => r.gain > 0).sort((a, b) => b.gain - a.gain || b.stars - a.stars).slice(0, 10).map(r => r.no));
+    return { v: 1, cls, at: Date.now(), ws, n: rows.length, R: has.sort((a, b) => b.stars - a.stars).map(r => [topAll.has(r.no) || topWeek.has(r.no) ? r.name : '', hashName(r.name), r.no, r.stars, r.gain, r.passed, r.week || 0]) };
+  }
+  // vị trí theo kiểu thi đấu: bằng điểm thì cùng hạng
+  function ranked(snap, mode) {
+    const val = r => mode === 'week' ? r[4] : r[3];
+    const L = snap.R.filter(r => mode !== 'week' || r[4] > 0).slice().sort((a, b) => val(b) - val(a) || (mode === 'week' ? b[3] - a[3] : b[5] - a[5]));
+    return L.map(r => ({ name: r[0], h: r[1], no: r[2], stars: r[3], gain: r[4], passed: r[5], week: r[6], v: val(r), rank: 1 + L.filter(x => val(x) > val(r)).length }));
+  }
+  function findMe(list, name, no) { const h = hashName(name); return list.find(r => r.h === h) || (no != null ? list.find(r => r.no === +no) : null) || null; }
+  return { publish, fetch, snapshot, ranked, findMe, newKey, hashName, fold };
+})();
+</script>
 <script>/* ===== Đường truyền TV ⇄ điện thoại: MQTT qua máy chủ trung gian công cộng, mã hoá AES-GCM theo mã phòng ===== */
 const NET = (() => {
   const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
@@ -1536,7 +1623,7 @@ function openImport() {
     <div id="impOut"></div><div class="row" style="margin-top:10px"><button class="btn gold" id="impGo">Nhận kết quả</button><button class="btn" data-close>Đóng</button></div>`);
 }
 function importCodes(text, defCls) {
-  const found = QCODE.readResults(text); const R = { ok: [], dup: 0, bad: 0, nomatch: [], unknown: 0, warn: [] };
+  const found = QCODE.readResults(text); const R = { ok: [], okCls: [], dup: 0, bad: 0, nomatch: [], unknown: 0, warn: [] };
   for (const f of found) {
     if (!f.ok) { R.bad++; continue; }
     const p = f.p; if (STORE.hasSrc(f.sum + ':' + p.l + ':' + p.n)) { R.dup++; continue; }
@@ -1547,9 +1634,9 @@ function importCodes(text, defCls) {
     if (!st) { R.nomatch.push(`${p.n} – lớp ${p.c}${p.s != null ? ', STT ' + p.s : ''}`); continue; }
     const fr = (p.f || []).map(x => Math.max(0, Math.min(100, +x || 0)) / 100);
     STORE.addSession({ classId: C.id, src: f.sum + ':' + p.l + ':' + p.n, date: p.d, title: 'Bản đồ chinh phục', mode: 'quest', qs: L.qs.map((q, i) => ({ qid: L.id + '-' + i, lesson: L.lesson, level: q.level || null, type: q.type, g: L.g || null, q: String(q.q).slice(0, 220) })), res: { [st.no]: L.qs.map((_, i) => fr[i] ?? 0) } }, true);
-    R.ok.push(`${st.name} · ${L.lesson.replace(/^Bài\s*(\d+).*/, 'Bài $1')} · ${p.p}%`);
+    R.okCls.push(C.id); R.ok.push(`${st.name} · ${L.lesson.replace(/^Bài\s*(\d+).*/, 'Bài $1')} · ${p.p}%`);
   }
-  STORE.flush(); return { found: found.length, ...R };
+  STORE.flush(); if (R.ok.length) { const ids = new Set(R.okCls); ids.forEach(id => pushRank(STORE.getClass(id), true)); } return { found: found.length, ...R };
 }
 $('#mbox').addEventListener('click', e => {
   if (e.target.id !== 'impGo') return;
@@ -1627,7 +1714,7 @@ function renderRank(C) {
   const val = x => mode === 'week' ? `+${x.gain}` : x.stars;
   const pod = [1, 0, 2].map(i => shown[i] ? `<div class="rpod p${i + 1}"><div class="rmed" style="background:${MEDAL[i]}">${i + 1}</div><b>${esc(shown[i].s.name)}</b><span>${STAR(true)} ${val(shown[i])}</span><div class="rstand"></div></div>` : '<div></div>').join('');
   const prog = R.filter(x => x.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
-  $('#mapBody').innerHTML = `<div class="row" style="margin-bottom:10px"><button class="chip" data-rk="all" aria-pressed="${mode === 'all'}">Cả học kì</button><button class="chip" data-rk="week" aria-pressed="${mode === 'week'}">Tuần này</button><span style="flex:1"></span><button class="btn sm" id="rkAll">${S.rankAll ? 'Chỉ hiện 10 bạn đầu' : 'Hiện cả lớp'}</button><button class="btn sm gold" id="rkTV">Chiếu lên TV</button></div>
+  $('#mapBody').innerHTML = `<div class="row" style="margin-bottom:10px"><button class="chip" data-rk="all" aria-pressed="${mode === 'all'}">Cả học kì</button><button class="chip" data-rk="week" aria-pressed="${mode === 'week'}">Tuần này</button><span style="flex:1"></span><button class="btn sm" id="rkAll">${S.rankAll ? 'Chỉ hiện 10 bạn đầu' : 'Hiện cả lớp'}</button><button class="btn sm" id="rkShare">Cho học sinh xem</button><button class="btn sm gold" id="rkTV">Chiếu lên TV</button></div>
     <div class="rank" id="rankBox"><h3 class="rtitle">Bảng vàng lớp ${esc(C.name)} <small>${mode === 'week' ? 'Sao giành thêm trong tuần này (từ thứ Hai)' : 'Tổng số sao ở tất cả các bài'}</small></h3>
     ${list.length ? `<div class="rpodium">${pod}</div><ol class="rlist" start="4">${shown.slice(3).map(x => `<li><span class="nm">${esc(x.s.name)}</span><span class="muted">${x.passed} bài</span><b>${STAR(true)} ${val(x)}</b></li>`).join('')}</ol>` : `<p class="muted">Chưa có kết quả ${mode === 'week' ? 'trong tuần này' : 'nào'}. Kết quả có được từ các trận chơi trên lớp và mã kết quả học sinh gửi về.</p>`}
     ${mode === 'all' && prog.length ? `<div class="rprog"><b>Tiến bộ nhất tuần:</b> ${prog.map(x => `${esc(x.s.name)} <span style="color:var(--gold)">+${x.gain} sao</span>`).join(' · ')}</div>` : ''}</div>
@@ -1636,9 +1723,43 @@ function renderRank(C) {
 $('#v-map').addEventListener('click', e => {
   const k = e.target.closest('[data-rk]'); if (k) { S.rankMode = k.dataset.rk; persist(); renderMap(); }
   if (e.target.id === 'rkAll') { S.rankAll = !S.rankAll; persist(); renderMap(); }
+  if (e.target.id === 'rkShare') openShareRank();
   if (e.target.id === 'rkTV') { const b = $('#rankBox'); document.body.classList.add('tvrank'); try { (b.requestFullscreen ? b.requestFullscreen() : Promise.reject()).catch(() => {}); } catch (err) {} }
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('tvrank'); });
+// --- học sinh tự xem bảng xếp hạng: link/QR một lần, sau đó trò chơi tự tải bảng mới ---
+const rankSnap = C => BXH.snapshot(C.name, rankData(C).map(x => ({ name: x.s.name, no: x.s.no, stars: x.stars, gain: x.gain, passed: x.passed, played: x.played, week: x.week })), weekStart());
+const hhmm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ngày ${d.getDate()}/${d.getMonth() + 1}`; };
+async function pushRank(C, quiet) {
+  if (!C || !C.bxhKey) return 0;
+  const snap = rankSnap(C); let n = 0;
+  try { n = await BXH.publish(C.bxhKey, snap); } catch (e) { n = 0; }
+  if (n) { C.bxhAt = snap.at; STORE.saveClass(C); }
+  if (!quiet || n) toast(n ? `Đã cập nhật bảng xếp hạng lớp ${C.name} cho học sinh` : 'Chưa gửi được bảng xếp hạng lên mạng. Kiểm tra kết nối Internet rồi thử lại.');
+  const st = $('#shStat'); if (st) st.innerHTML = shareStat(C, n);
+  return n;
+}
+const shareStat = (C, n) => C.bxhAt ? `<span style="color:var(--ok)">●</span> Học sinh đang thấy bảng cập nhật lúc <b>${hhmm(C.bxhAt)}</b>${n === 0 ? ' · <span style="color:var(--bad)">lần gửi vừa rồi chưa thành công</span>' : ''}` : '<span class="muted">Chưa gửi bảng lên mạng lần nào.</span>';
+async function openShareRank(fresh) {
+  const C = STORE.getClass(S.mapCls) || STORE.classes()[0]; if (!C) return;
+  if (!C.bxhKey || fresh) { C.bxhKey = BXH.newKey(); C.bxhAt = 0; STORE.saveClass(C); }
+  const url = gameUrl() + '#bxh=' + C.bxhKey + '.' + await QCODE.pack(rankSnap(C));
+  modal(`<h3>Cho học sinh tự xem bảng xếp hạng · lớp ${esc(C.name)}</h3>
+    <div class="shbox"><div class="shqr" id="shQr"></div><div>
+      <p style="margin-top:0">Học sinh <b>quét mã</b> bằng điện thoại hoặc <b>bấm link</b> thầy cô gửi vào nhóm Zalo lớp <b>một lần</b>. Từ đó mục <b>Xếp hạng</b> trong trò chơi tự tải bảng mới mỗi khi thầy cô nhận thêm mã kết quả hoặc chơi trận đấu với lớp.</p>
+      <input class="inp" id="shUrl" readonly value="${esc(url)}" style="font-size:13px">
+      <div class="row" style="margin-top:8px"><button class="btn gold" id="shCopy">Sao chép link</button>${navigator.share ? '<button class="btn" id="shSend">Gửi qua Zalo…</button>' : ''}<button class="btn" id="shPush">Cập nhật ngay</button></div>
+      <p class="note" id="shStat">${shareStat(C)}</p>
+      <p class="note">Trên điện thoại, học sinh chỉ thấy tên <b>10 bạn dẫn đầu</b> (cả học kì và trong tuần) cùng vị trí của <b>chính mình</b>; tên các bạn khác không hiện. Bảng gửi qua mạng được mã hoá, chỉ ai có link mới đọc được.</p>
+      <button class="btn sm" id="shNew" style="margin-top:4px">Tạo link mới (link cũ ngừng cập nhật)</button>
+    </div></div><div class="row" style="margin-top:12px"><button class="btn" data-close>Đóng</button></div>`);
+  try { const qr = qrcode(0, 'L'); qr.addData(url.length > 1300 ? url.replace(/\.[^.]*$/, '') : url); qr.make(); $('#shQr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { $('#shQr').innerHTML = '<p class="note">Link quá dài để tạo mã QR, hãy gửi link.</p>'; }
+  $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Đã sao chép link bảng xếp hạng'); } catch (e) { $('#shUrl').select(); document.execCommand('copy'); toast('Đã sao chép'); } };
+  const sd = $('#shSend'); if (sd) sd.onclick = () => navigator.share({ text: `Bảng xếp hạng Bản đồ chinh phục lớp ${C.name}: ${url}` }).catch(() => {});
+  $('#shPush').onclick = () => { $('#shStat').textContent = 'Đang gửi…'; pushRank(C); };
+  $('#shNew').onclick = async () => { if (confirm('Tạo link mới? Học sinh đang dùng link cũ sẽ không nhận được bảng mới nữa, cần quét lại mã.')) openShareRank(true); };
+  pushRank(C, true);
+}
 // ---------- sao lưu ----------
 function renderBackup() {
   const n = { c: STORE.classes().length, s: STORE.sets().length, r: STORE.sessions().length };
@@ -1883,7 +2004,7 @@ function end() {
   if (G.online && ROOM && ROOM.cls && nAsked) {
     const asked = G.qs.slice(0, nAsked); const res = {};
     ROOM.cls.students.forEach(s => { if (![...P.values()].some(p => p.no === s.no)) return; res[s.no] = G.fr.map(f => (f && s.no in f) ? f[s.no] : null); });
-    STORE.addSession({ classId: ROOM.cls.id, title: G.title || 'Trận đấu', mode: G.mode, qs: asked.map(q => ({ qid: q.id, lesson: q.lesson || null, level: q.level || null, type: q.type, g: q.g || null, q: String(q.q).slice(0, 220) })), res });
+    STORE.addSession({ classId: ROOM.cls.id, title: G.title || 'Trận đấu', mode: G.mode, qs: asked.map(q => ({ qid: q.id, lesson: q.lesson || null, level: q.level || null, type: q.type, g: q.g || null, q: String(q.q).slice(0, 220) })), res }); setTimeout(() => pushRank(STORE.getClass(ROOM.cls.id), true), 500);
     savedTo = STORE.err() || `Đã lưu kết quả của ${Object.keys(res).length} học sinh vào Bản đồ chinh phục của lớp ${ROOM.cls.name}.`;
   }
   let title, lead; const R = G.online ? ranks() : [];
