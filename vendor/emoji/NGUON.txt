@@ -1,0 +1,6 @@
+Hình động emoji: Noto Emoji Animation của Google
+https://googlefonts.github.io/noto-emoji-animation/
+Giấy phép: Creative Commons Attribution 4.0 (CC BY 4.0) https://creativecommons.org/licenses/by/4.0/
+Thay đổi: rút gọn định dạng JSON (Lottie), không sửa nội dung hình.
+
+Trình phát: lottie-web (Airbnb/Bodymovin), giấy phép MIT.

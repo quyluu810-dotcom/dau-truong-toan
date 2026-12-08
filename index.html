@@ -23,6 +23,7 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 .katex{font-size:1.06em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.emo{display:inline-grid;place-items:center;vertical-align:middle;line-height:1;flex:none;overflow:visible}.emo>svg{width:100%!important;height:100%!important}
 </style>
 </head>
 <body>
@@ -216,6 +217,7 @@ ol.hard{padding-left:22px;margin:6px 0}ol.hard li{margin:4px 0}
 .rlist{max-width:640px;margin:0 auto;padding-left:34px}.rlist li{padding:6px 4px;border-bottom:1px solid var(--line)}.rlist li::marker{font-weight:800;color:var(--muted)}
 .rlist li{display:list-item}.rlist li>*{vertical-align:middle}.rlist .nm{display:inline-block;min-width:55%;font-weight:700}.rlist b{float:right;display:inline-flex;align-items:center;gap:4px;color:var(--gold)}.rlist .muted{font-size:13px}
 .shbox{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:18px;align-items:start}.shqr{background:#fff;border-radius:16px;padding:10px}.shqr svg{display:block;width:100%;height:auto}@media(max-width:700px){.shbox{grid-template-columns:1fr}}
+.rmed2{display:grid;place-items:center}.rpod{position:relative}.rcrown{margin-bottom:-12px}#rankBox:fullscreen .rmed2 .emo{width:120px!important;height:120px!important}#rankBox:fullscreen .rtitle .emo{width:70px!important;height:70px!important}#rankBox:fullscreen .rcrown .emo{width:80px!important;height:80px!important}
 .rprog{max-width:640px;margin:12px auto 0;padding:10px 14px;border-radius:12px;background:#ffd25e14;border:1px dashed #ffd25e66}
 #rankBox:fullscreen{overflow:auto;padding:4vh 6vw;font-size:1.6em;border-radius:0}#rankBox:fullscreen .rtitle{font-size:2em}#rankBox:fullscreen .rpodium,#rankBox:fullscreen .rlist,#rankBox:fullscreen .rprog{max-width:1100px}#rankBox:fullscreen .rmed{width:80px;height:80px;font-size:36px}#rankBox:fullscreen .p1 .rstand{height:160px}#rankBox:fullscreen .p2 .rstand{height:110px}#rankBox:fullscreen .p3 .rstand{height:74px}#rankBox:fullscreen svg{width:30px;height:30px}
 #modal{position:fixed;inset:0;z-index:30;background:#0009;display:grid;place-items:center;padding:16px}
@@ -1218,6 +1220,36 @@ const BXH = (() => {
   return { publish, fetch, snapshot, ranked, findMe, newKey, hashName, fold };
 })();
 </script>
+<script>/* ===== Hình động (Noto Emoji Animation của Google, CC BY 4.0) phát bằng lottie-web; khi chưa tải xong hoặc mất mạng thì hiện emoji thường ===== */
+const EMO = (() => {
+  const CH = { fire: '🔥', star: '🌟', sparkles: '✨', zap: '⚡', boom: '💥', hundred: '💯', party: '🎉', partying: '🥳', starstruck: '🤩', muscle: '💪', thinking: '🤔', heart: '💓', wave: '👋', rocket: '🚀', gift: '🎁', fireworks: '🎆', gold: '🥇', silver: '🥈', bronze: '🥉', trophy: '🏆', target: '🎯', gem: '💎', bulb: '💡', crown: '👑', books: '📚', check: '✅', cool: '😎', cry: '😢', thumbs: '👍', salute: '🫡', coin: '🪙', owl: '🦉', nerd: '🤓' };
+  const base = 'vendor/';
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let libP = null; const data = new Map(); const live = new Set();
+  const lib = () => libP || (libP = window.lottie ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = base + 'lottie_light.min.js'; s.onload = res; s.onerror = () => { libP = null; rej(); }; document.head.appendChild(s); }));
+  const json = n => { if (!data.has(n)) data.set(n, fetch(base + 'emoji/' + n + '.json').then(r => { if (!r.ok) throw 0; return r.text(); }).catch(e => { data.delete(n); throw e; })); return data.get(n); };
+  // chuỗi HTML của một hình động; size tính bằng px
+  function html(n, size = 32, cls = '') { return `<span class="emo ${cls}" data-emo="${n}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.78)}px" aria-hidden="true">${CH[n] || ''}</span>`; }
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { for (const e of es) { const a = e.target.__emo; if (!a || still) continue; e.isIntersecting ? a.play() : a.pause(); } }) : null;
+  async function mount(el) {
+    el.dataset.on = '1'; const n = el.dataset.emo;
+    try {
+      const [, txt] = await Promise.all([lib(), json(n)]); if (!el.isConnected) return;
+      el.textContent = '';
+      const a = lottie.loadAnimation({ container: el, renderer: 'svg', loop: true, autoplay: !still, animationData: JSON.parse(txt), rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: true } });
+      if (still) a.addEventListener('DOMLoaded', () => a.goToAndStop(Math.floor(a.totalFrames / 2), true));
+      el.__emo = a; live.add(el); if (io) io.observe(el);
+    } catch (e) { el.dataset.on = 'x'; }
+  }
+  function sweep() { for (const el of live) if (!el.isConnected) { try { el.__emo.destroy(); } catch (e) {} if (io) io.unobserve(el); el.__emo = null; live.delete(el); } }
+  let q = false;
+  function scan() { q = false; sweep(); document.querySelectorAll('.emo[data-emo]:not([data-on])').forEach(mount); }
+  new MutationObserver(() => { if (!q) { q = true; requestAnimationFrame(scan); } }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', scan);
+  return { html, scan, CREDIT: 'Hình động: Noto Emoji Animation của Google (CC BY 4.0), đã chuyển sang dạng gọn để tải nhanh.' };
+})();
+const EM = EMO.html;
+</script>
 <script>/* ===== Đường truyền TV ⇄ điện thoại: MQTT qua máy chủ trung gian công cộng, mã hoá AES-GCM theo mã phòng ===== */
 const NET = (() => {
   const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
@@ -1712,13 +1744,13 @@ function renderRank(C) {
   const list = R.filter(x => mode === 'week' ? x.gain > 0 || x.week > 0 : x.played > 0).sort(mode === 'week' ? (a, b) => b.gain - a.gain || b.week - a.week || b.stars - a.stars : (a, b) => b.stars - a.stars || b.passed - a.passed || b.avg - a.avg);
   const shown = S.rankAll ? list : list.slice(0, 10);
   const val = x => mode === 'week' ? `+${x.gain}` : x.stars;
-  const pod = [1, 0, 2].map(i => shown[i] ? `<div class="rpod p${i + 1}"><div class="rmed" style="background:${MEDAL[i]}">${i + 1}</div><b>${esc(shown[i].s.name)}</b><span>${STAR(true)} ${val(shown[i])}</span><div class="rstand"></div></div>` : '<div></div>').join('');
+  const pod = [1, 0, 2].map(i => shown[i] ? `<div class="rpod p${i + 1}">${i === 0 ? `<span class="rcrown">${EM('crown', 44)}</span>` : ''}<div class="rmed2">${EM(['gold', 'silver', 'bronze'][i], i === 0 ? 72 : 60)}</div><b>${esc(shown[i].s.name)}</b><span>${STAR(true)} ${val(shown[i])}</span><div class="rstand"></div></div>` : '<div></div>').join('');
   const prog = R.filter(x => x.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
   $('#mapBody').innerHTML = `<div class="row" style="margin-bottom:10px"><button class="chip" data-rk="all" aria-pressed="${mode === 'all'}">Cả học kì</button><button class="chip" data-rk="week" aria-pressed="${mode === 'week'}">Tuần này</button><span style="flex:1"></span><button class="btn sm" id="rkAll">${S.rankAll ? 'Chỉ hiện 10 bạn đầu' : 'Hiện cả lớp'}</button><button class="btn sm" id="rkShare">Cho học sinh xem</button><button class="btn sm gold" id="rkTV">Chiếu lên TV</button></div>
-    <div class="rank" id="rankBox"><h3 class="rtitle">Bảng vàng lớp ${esc(C.name)} <small>${mode === 'week' ? 'Sao giành thêm trong tuần này (từ thứ Hai)' : 'Tổng số sao ở tất cả các bài'}</small></h3>
+    <div class="rank" id="rankBox"><h3 class="rtitle">${EM('trophy', 40)} Bảng vàng lớp ${esc(C.name)} <small>${mode === 'week' ? 'Sao giành thêm trong tuần này (từ thứ Hai)' : 'Tổng số sao ở tất cả các bài'}</small></h3>
     ${list.length ? `<div class="rpodium">${pod}</div><ol class="rlist" start="4">${shown.slice(3).map(x => `<li><span class="nm">${esc(x.s.name)}</span><span class="muted">${x.passed} bài</span><b>${STAR(true)} ${val(x)}</b></li>`).join('')}</ol>` : `<p class="muted">Chưa có kết quả ${mode === 'week' ? 'trong tuần này' : 'nào'}. Kết quả có được từ các trận chơi trên lớp và mã kết quả học sinh gửi về.</p>`}
     ${mode === 'all' && prog.length ? `<div class="rprog"><b>Tiến bộ nhất tuần:</b> ${prog.map(x => `${esc(x.s.name)} <span style="color:var(--gold)">+${x.gain} sao</span>`).join(' · ')}</div>` : ''}</div>
-    <p class="note">Sao của mỗi bài tính theo lần làm tốt nhất: từ 50% được 1 sao, 70% được 2 sao, 90% được 3 sao. Bảng chỉ hiện những bạn đã có kết quả; mặc định hiện 10 bạn đầu để khen thưởng, không nêu tên các bạn cuối bảng.</p>`;
+    <p class="note">Sao của mỗi bài tính theo lần làm tốt nhất: từ 50% được 1 sao, 70% được 2 sao, 90% được 3 sao. Bảng chỉ hiện những bạn đã có kết quả; mặc định hiện 10 bạn đầu để khen thưởng, không nêu tên các bạn cuối bảng.<br>${EMO.CREDIT}</p>`;
 }
 $('#v-map').addEventListener('click', e => {
   const k = e.target.closest('[data-rk]'); if (k) { S.rankMode = k.dataset.rk; persist(); renderMap(); }

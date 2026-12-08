@@ -128,7 +128,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .chip{min-height:46px;padding:6px 14px;border-radius:14px;border:0;background:var(--panel2);font-weight:800;font-size:16px;box-shadow:0 4px 0 #0007}
 .chip:active{transform:translateY(2px);box-shadow:0 2px 0 #0007}
 .chip.used{visibility:hidden}
-.hintbox{margin-top:12px;padding:12px 14px;border-radius:16px;background:#ffd25e1f;border:2px solid #ffd25e55;font-size:15px}
+.hintbox{margin-top:12px;padding:10px 14px;border-radius:16px;background:#ffd25e1f;border:2px solid #ffd25e55;font-size:15px}
 .hintbox b{color:var(--gold)}
 .acts{display:flex;gap:10px;margin-top:auto;padding-top:14px}
 .acts .btn{flex:1}
@@ -166,7 +166,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .pad button:active{transform:translateY(2px);box-shadow:0 2px 0 #0006}
 .fb{position:sticky;bottom:0;margin:16px -16px -16px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;animation:up .25s ease-out}
 .fb.good{background:#173f2b;border-top:3px solid var(--ok)}.fb.mid{background:#3f3517;border-top:3px solid var(--gold)}.fb.bad{background:#3f1f1a;border-top:3px solid var(--bad)}
-.fb h4{margin:0 0 6px;font-size:21px;font-weight:900}
+.fb h4{margin:0 0 6px;font-size:21px;font-weight:900;display:flex;align-items:center;gap:8px}
 .fb.good h4{color:var(--ok)}.fb.mid h4{color:var(--gold)}.fb.bad h4{color:var(--bad)}
 .fb .sol{font-size:15px;line-height:1.55;max-height:30vh;overflow:auto}
 .dmg{position:fixed;left:50%;top:70px;transform:translateX(-50%);font-size:44px;font-weight:900;color:var(--gold);text-shadow:0 3px 0 #0008;animation:fly 1s forwards;pointer-events:none;z-index:50}
@@ -278,19 +278,19 @@ h2,.banner .bt b,.node .disc,.res h2,.stats b,.rgrid b,.pill,.btn,.disp,.pad but
 .bolt{position:fixed;z-index:52;width:34px;height:34px;pointer-events:none;filter:drop-shadow(0 0 10px #ffd25e)}
 .vign{position:fixed;inset:0;z-index:51;pointer-events:none;box-shadow:inset 0 0 120px 40px #ff3b3bb0;animation:vign .6s forwards}
 @keyframes vign{to{opacity:0}}
-.combo{position:fixed;left:50%;top:120px;z-index:53;transform:translateX(-50%);padding:6px 16px;border-radius:999px;background:linear-gradient(90deg,#ff8c42,#ffd25e);color:#2a1300;font-family:var(--disp);font-weight:800;font-size:22px;box-shadow:0 4px 0 #a8551288;animation:combo 1.3s forwards;pointer-events:none}
+.combo{position:fixed;left:50%;top:120px;z-index:53;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px 16px 4px 8px;border-radius:999px;background:linear-gradient(90deg,#ff8c42,#ffd25e);color:#2a1300;font-family:var(--disp);font-weight:800;font-size:22px;box-shadow:0 4px 0 #a8551288;animation:combo 1.3s forwards;pointer-events:none}
 @keyframes combo{0%{transform:translate(-50%,10px) scale(.5);opacity:0}20%{transform:translate(-50%,0) scale(1.15);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-30px);opacity:0}}
 .hearts svg.lost{animation:hbreak .6s}
 @keyframes hbreak{30%{transform:scale(1.5) rotate(-10deg)}100%{transform:scale(1)}}
 .qcard{animation:inUp .3s ease-out}
 .o{animation:popIn .3s backwards}.o:nth-child(2){animation-delay:.05s}.o:nth-child(3){animation-delay:.1s}.o:nth-child(4){animation-delay:.15s}
-.res .bigstars{position:relative}
+.res .bigstars{position:relative}.res>.emo{margin:-4px auto -18px;display:grid}
 .res .bigstars::before{content:"";position:absolute;left:50%;top:50%;width:320px;height:320px;margin:-160px 0 0 -160px;background:repeating-conic-gradient(#ffd25e24 0 10deg,transparent 10deg 24deg);border-radius:50%;-webkit-mask-image:radial-gradient(#000 25%,transparent 68%);mask-image:radial-gradient(#000 25%,transparent 68%);animation:spin 18s linear infinite;z-index:-1}
 .lvup{margin:12px auto 0;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:linear-gradient(90deg,#6c63ff,#9b5de5);font-family:var(--disp);font-weight:800;font-size:18px;box-shadow:0 4px 0 #3b2f8a;animation:popIn .5s .9s backwards}
 /* bảng xếp hạng của học sinh */
 .rkhead{position:relative;margin-top:10px;padding:16px;border-radius:24px;background:linear-gradient(140deg,#5a3cc4,#2b2a7a 60%,#1b2453);overflow:hidden;box-shadow:0 8px 0 #0005}
 .rkhead::before{content:"";position:absolute;inset:0;background:radial-gradient(#ffffff40 1px,transparent 1.6px) 0 0/18px 18px;opacity:.35}
-.rkhead h2{position:relative;margin:0;font-size:26px}.rkhead p{position:relative;margin:2px 0 0;color:#d9d3ff;font-size:13.5px;font-weight:600}
+.rkhead h2{position:relative;margin:0;font-size:24px;line-height:1.15;padding-right:92px;display:flex;align-items:center;gap:6px}.rkhead p{position:relative;margin:2px 0 0;color:#d9d3ff;font-size:13.5px;font-weight:600}
 .rkhead .rf{position:absolute;right:12px;top:12px;min-height:36px;padding:0 12px;font-size:14px;border-radius:12px;background:#ffffff26;box-shadow:none}
 .podium{position:relative;display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;margin-top:18px}
 .pd{display:grid;justify-items:center;text-align:center;gap:4px;animation:rise .6s backwards}
@@ -298,7 +298,7 @@ h2,.banner .bt b,.node .disc,.res h2,.stats b,.rgrid b,.pill,.btn,.disp,.pad but
 @keyframes rise{from{transform:translateY(40px);opacity:0}}
 .pd .nm{font-weight:800;font-size:14px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pd .sc{display:flex;align-items:center;gap:3px;font-family:var(--disp);font-weight:800;color:var(--gold);font-size:17px}
-.pd .stand{width:100%;border-radius:14px 14px 4px 4px;display:grid;place-items:start center;padding-top:6px;font-family:var(--disp);font-weight:800;font-size:28px;color:#0006}
+.pd .stand{width:100%;border-radius:14px 14px 4px 4px;display:grid;place-items:start center;padding-top:8px;font-family:var(--disp);font-weight:800;font-size:28px;color:#0006}
 .pd.p1 .stand{height:96px;background:linear-gradient(#ffe48f,#e3a317)}.pd.p2 .stand{height:70px;background:linear-gradient(#eef3f2,#a9b6b3)}.pd.p3 .stand{height:52px;background:linear-gradient(#f2b98a,#c27a45)}
 .ini{display:grid;place-items:center;border-radius:50%;font-family:var(--disp);font-weight:800;color:#fff;border:3px solid #fff;box-shadow:0 4px 0 #0004}
 .pd .crownic{margin-bottom:-8px;animation:floaty 2s ease-in-out infinite}
@@ -310,7 +310,7 @@ h2,.banner .bt b,.node .disc,.res h2,.stats b,.rgrid b,.pill,.btn,.disp,.pad but
 .rkl b{display:flex;align-items:center;gap:3px;font-family:var(--disp);font-weight:800;font-size:18px;color:var(--gold)}
 .rkl li.me{background:linear-gradient(90deg,#4a3a12,#2b3a22);box-shadow:inset 0 0 0 2px var(--gold)}
 .rkl li.gap{background:none;padding:0;display:block;text-align:center;color:var(--muted);font-weight:800;letter-spacing:.3em}
-.mecard{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:20px;background:linear-gradient(120deg,#3b2f8a,#24563f);box-shadow:0 6px 0 #0004}
+.mecard{display:flex;gap:10px;align-items:center;margin-top:14px;padding:14px;border-radius:20px;background:linear-gradient(120deg,#3b2f8a,#24563f);box-shadow:0 6px 0 #0004}
 .mecard .rk{font-family:var(--disp);font-weight:800;font-size:40px;line-height:1;color:var(--gold);min-width:64px;text-align:center}
 .mecard .rk small{display:block;font-size:13px;color:#e8e2ff;font-family:"Be Vietnam Pro",sans-serif;font-weight:700}
 .mecard p{margin:0;font-size:14.5px;font-weight:600;line-height:1.4}
@@ -319,6 +319,7 @@ h2,.banner .bt b,.node .disc,.res h2,.stats b,.rgrid b,.pill,.btn,.disp,.pad but
 .prog3{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.prog3 span{padding:4px 10px;border-radius:999px;background:#3ddc841f;color:var(--ok);font-weight:800;font-size:13.5px}
 .emptyrk{text-align:center;padding:10px 4px}.emptyrk svg{animation:floaty 2.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.bigstars .s{opacity:1;transform:none}}
+.emo{display:inline-grid;place-items:center;vertical-align:middle;line-height:1;flex:none;overflow:visible}.emo>svg{width:100%!important;height:100%!important}
 </style>
 </head>
 <body>
@@ -557,6 +558,36 @@ const BXH = (() => {
   return { publish, fetch, snapshot, ranked, findMe, newKey, hashName, fold };
 })();
 </script>
+<script>/* ===== Hình động (Noto Emoji Animation của Google, CC BY 4.0) phát bằng lottie-web; khi chưa tải xong hoặc mất mạng thì hiện emoji thường ===== */
+const EMO = (() => {
+  const CH = { fire: '🔥', star: '🌟', sparkles: '✨', zap: '⚡', boom: '💥', hundred: '💯', party: '🎉', partying: '🥳', starstruck: '🤩', muscle: '💪', thinking: '🤔', heart: '💓', wave: '👋', rocket: '🚀', gift: '🎁', fireworks: '🎆', gold: '🥇', silver: '🥈', bronze: '🥉', trophy: '🏆', target: '🎯', gem: '💎', bulb: '💡', crown: '👑', books: '📚', check: '✅', cool: '😎', cry: '😢', thumbs: '👍', salute: '🫡', coin: '🪙', owl: '🦉', nerd: '🤓' };
+  const base = 'vendor/';
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let libP = null; const data = new Map(); const live = new Set();
+  const lib = () => libP || (libP = window.lottie ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = base + 'lottie_light.min.js'; s.onload = res; s.onerror = () => { libP = null; rej(); }; document.head.appendChild(s); }));
+  const json = n => { if (!data.has(n)) data.set(n, fetch(base + 'emoji/' + n + '.json').then(r => { if (!r.ok) throw 0; return r.text(); }).catch(e => { data.delete(n); throw e; })); return data.get(n); };
+  // chuỗi HTML của một hình động; size tính bằng px
+  function html(n, size = 32, cls = '') { return `<span class="emo ${cls}" data-emo="${n}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.78)}px" aria-hidden="true">${CH[n] || ''}</span>`; }
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { for (const e of es) { const a = e.target.__emo; if (!a || still) continue; e.isIntersecting ? a.play() : a.pause(); } }) : null;
+  async function mount(el) {
+    el.dataset.on = '1'; const n = el.dataset.emo;
+    try {
+      const [, txt] = await Promise.all([lib(), json(n)]); if (!el.isConnected) return;
+      el.textContent = '';
+      const a = lottie.loadAnimation({ container: el, renderer: 'svg', loop: true, autoplay: !still, animationData: JSON.parse(txt), rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: true } });
+      if (still) a.addEventListener('DOMLoaded', () => a.goToAndStop(Math.floor(a.totalFrames / 2), true));
+      el.__emo = a; live.add(el); if (io) io.observe(el);
+    } catch (e) { el.dataset.on = 'x'; }
+  }
+  function sweep() { for (const el of live) if (!el.isConnected) { try { el.__emo.destroy(); } catch (e) {} if (io) io.unobserve(el); el.__emo = null; live.delete(el); } }
+  let q = false;
+  function scan() { q = false; sweep(); document.querySelectorAll('.emo[data-emo]:not([data-on])').forEach(mount); }
+  new MutationObserver(() => { if (!q) { q = true; requestAnimationFrame(scan); } }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', scan);
+  return { html, scan, CREDIT: 'Hình động: Noto Emoji Animation của Google (CC BY 4.0), đã chuyển sang dạng gọn để tải nhanh.' };
+})();
+const EM = EMO.html;
+</script>
 <script>{
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -706,7 +737,7 @@ let tab = 'map', firstMap = true;
 function renderHud() {
   const h = $('#hud'); if (!D.me) { h.hidden = true; return; } h.hidden = false;
   const lv = lvInfo(D.xp);
-  h.innerHTML = `<button class="me" data-tab="me" aria-label="Hồ sơ của em">${AVATARS.svg(D.av, 40)}<span style="min-width:0"><b>${esc(D.me.name)}</b><span class="tiny muted" style="font-weight:700">Cấp ${lv.L}</span><span class="lvbar"><i style="width:${Math.round(lv.f * 100)}%"></i></span></span></button><span class="pill" title="Chuỗi ngày học">${IC.fire(18)}${streak()}</span><span class="pill" title="Sao">${IC.star(true, 18)}${totalStars()}</span><span class="pill" title="Xu">${IC.coin(18)}${D.coins}</span>`;
+  h.innerHTML = `<button class="me" data-tab="me" aria-label="Hồ sơ của em">${AVATARS.svg(D.av, 40)}<span style="min-width:0"><b>${esc(D.me.name)}</b><span class="tiny muted" style="font-weight:700">Cấp ${lv.L}</span><span class="lvbar"><i style="width:${Math.round(lv.f * 100)}%"></i></span></span></button><span class="pill" title="Chuỗi ngày học">${streak() > 0 ? EM('fire', 22) : IC.fire(18)}${streak()}</span><span class="pill" title="Sao">${EM('star', 22)}${totalStars()}</span><span class="pill" title="Xu">${IC.coin(18)}${D.coins}</span>`;
 }
 function go(t) { tab = t; $$('#tabs [data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false')); renderHud(); ({ map: renderMap, rank: renderRank, book: renderBook, badges: renderBadges, me: renderMe })[t](); if (t !== 'map') window.scrollTo(0, 0); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && $('#play').hidden && D.me) { SFX.tap(); go(b.dataset.tab); } });
@@ -749,9 +780,9 @@ const CHEST = 30;
 function welcome() {
   const cur = current(), x = cur ? findLevel(cur) : null, w = wk(), first = D.me.name.split(' ').pop();
   const me = myRank();
-  return `<div class="welcome"><div class="hi">${AVATARS.svg(D.av, 54)}<div style="min-width:0"><h3>Chào ${esc(first)}!</h3><div class="nx">${x ? `Ải tiếp theo: <b style="color:var(--ink)">${esc(x.l.lesson)}</b>` : `Em đã vượt hết các ải Toán ${D.g}. Chơi lại để lấy đủ 3 sao nhé!`}</div></div></div>
-    <div class="row2">${x ? `<button class="btn gold" data-lv="${esc(cur)}" data-quick="1">Chơi tiếp</button>` : ''}<button class="goal" data-tab="rank" aria-label="Mục tiêu tuần"><span class="ring" style="--p:${Math.min(100, w.n / WGOAL * 100)}"><span>${Math.min(w.n, WGOAL)}/${WGOAL}</span></span><span><b>Mục tiêu tuần</b>${w.n >= WGOAL ? 'Hoàn thành! 🎉' : `Vượt ${WGOAL} ải · thưởng ${CHEST} xu`}</span></button></div>
-    ${me ? `<button class="rchip" data-tab="rank">${IC.crown(20)} Hạng ${me.rank} lớp ${esc(D.bxh.snap.cls)}${me.move ? `<span class="mv">${me.move > 0 ? '▲' + me.move : '▼' + -me.move}</span>` : ''}</button>` : ''}</div>`;
+  return `<div class="welcome"><div class="hi">${AVATARS.svg(D.av, 54)}<div style="min-width:0"><h3>Chào ${esc(first)}! ${EM('wave', 30)}</h3><div class="nx">${x ? `Ải tiếp theo: <b style="color:var(--ink)">${esc(x.l.lesson)}</b>` : `Em đã vượt hết các ải Toán ${D.g}. Chơi lại để lấy đủ 3 sao nhé!`}</div></div></div>
+    <div class="row2">${x ? `<button class="btn gold" data-lv="${esc(cur)}" data-quick="1">Chơi tiếp</button>` : ''}<button class="goal" data-tab="rank" aria-label="Mục tiêu tuần"><span class="ring" style="--p:${Math.min(100, w.n / WGOAL * 100)}"><span>${Math.min(w.n, WGOAL)}/${WGOAL}</span></span><span><b>Mục tiêu tuần ${EM(w.n >= WGOAL ? 'fireworks' : 'target', 18)}</b>${w.n >= WGOAL ? 'Hoàn thành! 🎉' : `Vượt ${WGOAL} ải · thưởng ${CHEST} xu`}</span></button></div>
+    ${me ? `<button class="rchip" data-tab="rank">${EM(me.rank === 1 ? 'crown' : me.move > 0 ? 'rocket' : 'trophy', 22)} Hạng ${me.rank} lớp ${esc(D.bxh.snap.cls)}${me.move ? `<span class="mv">${me.move > 0 ? '▲' + me.move : '▼' + -me.move}</span>` : ''}</button>` : ''}</div>`;
 }
 function renderMap() {
   const cur = current(); let html = welcome() + (GRADES.length > 1 ? `<div class="gsw" id="gsw" style="margin:12px 14px 0">${GRADES.map(g => `<button class="chip2" data-g="${g}" aria-pressed="${D.g === g}">Toán ${g}</button>`).join('')}</div>` : '');
@@ -789,7 +820,7 @@ function openChest(rid) {
   if (D.chest[rid]) { toast('Rương này em đã mở rồi'); return; }
   const np = r.levels.filter(passed).length; if (np < r.levels.length) { toast(`Vượt hết ${r.levels.length} ải của ${r.name} để mở rương (đã vượt ${np})`); return; }
   D.chest[rid] = today(); D.coins += CHEST; D.xp += CHEST; save(); SFX.unlock(); setTimeout(SFX.coin, 250); confetti();
-  sheet(`<div class="center"><div class="rays">${IC.chest(true, 120)}</div><h3 style="font-family:var(--disp);font-size:26px">Rương báu ${esc(r.name)}</h3><p style="font-weight:800;color:var(--gold);font-size:20px;margin:0">+${CHEST} xu</p><p class="muted">Phần thưởng cho việc chinh phục cả vùng đất. Dùng xu để mua nhân vật mới hoặc mở gợi ý.</p></div><button class="btn gold wide" data-close>Tuyệt!</button>`);
+  sheet(`<div class="center"><div class="rays">${IC.chest(true, 120)}</div><h3 style="font-family:var(--disp);font-size:26px">${EM('party', 34)} Rương báu ${esc(r.name)}</h3><p style="font-weight:800;color:var(--gold);font-size:20px;margin:0">+${CHEST} xu</p><p class="muted">Phần thưởng cho việc chinh phục cả vùng đất. Dùng xu để mua nhân vật mới hoặc mở gợi ý.</p></div><button class="btn gold wide" data-close>Tuyệt!</button>`);
   renderHud(); renderMap();
 }
 $('#view').addEventListener('click', e => { const ch = e.target.closest('[data-chest]'); if (ch) { openChest(ch.dataset.chest); return; } const n = e.target.closest('[data-lv]'); if (n) { SFX.tap(); if (n.dataset.quick) startLevel(n.dataset.lv); else levelSheet(n.dataset.lv); return; } const g = e.target.closest('#gsw [data-g]'); if (g) { D.g = +g.dataset.g; save(); firstMap = true; SFX.tap(); renderHud(); renderMap(); } });
@@ -838,10 +869,10 @@ async function refreshBoard(loud) {
 }
 function renderRank() {
   const w = wk();
-  const goal = `<div class="card" style="display:flex;gap:12px;align-items:center"><span class="ring" style="--p:${Math.min(100, w.n / WGOAL * 100)};width:56px;height:56px;font-size:17px"><span>${Math.min(w.n, WGOAL)}/${WGOAL}</span></span><div><b style="font-family:var(--disp);font-size:18px">Mục tiêu tuần của em</b><div class="tiny muted" style="font-weight:600">${w.n >= WGOAL ? `Đã hoàn thành và nhận ${CHEST} xu. Cứ tiếp tục để leo hạng!` : `Vượt ${WGOAL} ải trong tuần (từ thứ Hai) để nhận ${CHEST} xu. Còn ${WGOAL - w.n} ải nữa.`}</div></div></div>`;
+  const goal = `<div class="card" style="display:flex;gap:12px;align-items:center"><span class="ring" style="--p:${Math.min(100, w.n / WGOAL * 100)};width:56px;height:56px;font-size:17px"><span>${Math.min(w.n, WGOAL)}/${WGOAL}</span></span><div style="flex:1"><b style="font-family:var(--disp);font-size:18px">Mục tiêu tuần của em</b><div class="tiny muted" style="font-weight:600">${w.n >= WGOAL ? `Đã hoàn thành và nhận ${CHEST} xu. Cứ tiếp tục để leo hạng!` : `Vượt ${WGOAL} ải trong tuần (từ thứ Hai) để nhận ${CHEST} xu. Còn ${WGOAL - w.n} ải nữa.`}</div></div>${EM(w.n >= WGOAL ? 'fireworks' : 'target', 48)}</div>`;
   if (!D.bxh || !D.bxh.snap) {
-    $('#view').innerHTML = `<div class="page"><div class="rkhead"><h2>Bảng xếp hạng lớp</h2><p>Thi đua cùng các bạn trong lớp</p></div>
-      <div class="card emptyrk">${IC.trophy.replace('width="22" height="22"', 'width="96" height="96"')}<h3 style="font-family:var(--disp);font-size:22px;margin:6px 0 4px">Chưa có bảng xếp hạng</h3><p class="muted" style="margin:0">Khi thầy cô gửi <b style="color:var(--ink)">link</b> hoặc chiếu <b style="color:var(--ink)">mã QR</b> bảng xếp hạng, em mở <b style="color:var(--ink)">một lần</b> trên máy này. Từ đó bảng hiện ở đây và tự cập nhật mỗi khi thầy cô nhận thêm kết quả.</p></div>${goal}
+    $('#view').innerHTML = `<div class="page"><div class="rkhead"><h2>${EM('trophy', 36)} Bảng xếp hạng lớp</h2><p>Thi đua cùng các bạn trong lớp</p></div>
+      <div class="card emptyrk">${EM('trophy', 110)}<h3 style="font-family:var(--disp);font-size:22px;margin:6px 0 4px">Chưa có bảng xếp hạng</h3><p class="muted" style="margin:0">Khi thầy cô gửi <b style="color:var(--ink)">link</b> hoặc chiếu <b style="color:var(--ink)">mã QR</b> bảng xếp hạng, em mở <b style="color:var(--ink)">một lần</b> trên máy này. Từ đó bảng hiện ở đây và tự cập nhật mỗi khi thầy cô nhận thêm kết quả.</p></div>${goal}
       <div class="card"><b>Cách leo hạng</b><ul class="tiny" style="margin:6px 0 0;padding-left:18px;line-height:1.7;font-weight:600"><li>Mỗi bài tính sao theo lần làm tốt nhất: 50% được 1 sao, 70% được 2 sao, 90% được 3 sao.</li><li>Vượt ải xong, nhớ <b>gửi mã kết quả</b> cho thầy cô để được tính vào bảng.</li><li>Bảng “Tuần này” xếp theo số sao giành thêm từ thứ Hai, ai cũng có cơ hội dẫn đầu.</li></ul></div></div>`;
     return;
   }
@@ -850,7 +881,7 @@ function renderRank() {
   const top = list.slice(0, 10), isMe = r => me && r.h === me.h;
   const nm = r => isMe(r) ? (r.name || D.me.name) : r.name || 'Bạn cùng lớp';
   const val = r => rkMode === 'week' ? `+${r.v}` : r.v;
-  const pod = [1, 0, 2].map(i => { const r = top[i]; if (!r) return '<div></div>'; return `<div class="pd p${i + 1} ${isMe(r) ? 'me' : ''}">${r.rank === 1 ? `<span class="crownic">${IC.crown(34)}</span>` : ''}${initials(nm(r), i === 0 ? 60 : 50)}<span class="nm">${esc(nm(r))}</span><span class="sc">${IC.star(true, 18)}${val(r)}</span><div class="stand">${r.rank}</div></div>`; }).join('');
+  const pod = [1, 0, 2].map(i => { const r = top[i]; if (!r) return '<div></div>'; return `<div class="pd p${i + 1} ${isMe(r) ? 'me' : ''}">${r.rank === 1 ? `<span class="crownic">${EM('crown', 40)}</span>` : ''}${initials(nm(r), i === 0 ? 60 : 50)}<span class="nm">${esc(nm(r))}</span><span class="sc">${IC.star(true, 18)}${val(r)}</span><div class="stand">${r.rank <= 3 ? EM(['gold', 'silver', 'bronze'][r.rank - 1], 40) : r.rank}</div></div>`; }).join('');
   const max = Math.max(1, ...list.map(r => r.v));
   const row = (r, j) => `<li class="${isMe(r) ? 'me' : ''}" style="animation-delay:${0.05 * j}s"><span class="no">${r.rank}</span>${initials(nm(r), 38)}<span><span class="nm">${esc(nm(r))}${isMe(r) ? ' (em)' : ''}</span><span class="bar"><i style="width:${Math.max(4, r.v / max * 100)}%"></i></span></span><b>${IC.star(true, 18)}${val(r)}</b></li>`;
   let rows = top.slice(3).map(row).join('');
@@ -862,13 +893,13 @@ function renderRank() {
   else msg = rkMode === 'week' ? 'Tuần này em chưa có sao mới trong bảng. Vượt ải rồi gửi mã cho thầy cô để có tên ở đây!' : 'Bảng chưa có kết quả của em. Vượt ải rồi gửi mã kết quả cho thầy cô nhé!';
   const us = unsent();
   const weekTop = BXH.ranked(snap, 'week').filter(r => r.name).slice(0, 3);
-  $('#view').innerHTML = `<div class="page"><div class="rkhead"><h2>Bảng vàng lớp ${esc(snap.cls)}</h2><p>Cập nhật lúc ${fmtAt(snap.at)} · ${snap.R.length}/${snap.n} bạn có kết quả</p><button class="btn rf" id="rkRef">Làm mới</button>
+  $('#view').innerHTML = `<div class="page"><div class="rkhead"><h2>${EM('trophy', 36)} Bảng vàng lớp ${esc(snap.cls)}</h2><p>Cập nhật lúc ${fmtAt(snap.at)} · ${snap.R.length}/${snap.n} bạn có kết quả</p><button class="btn rf" id="rkRef">Làm mới</button>
       <div class="gsw" style="position:relative;margin:14px 0 0;background:#0003;border-color:#ffffff22"><button class="chip2" data-rk="all" aria-pressed="${rkMode === 'all'}">Cả học kì</button><button class="chip2" data-rk="week" aria-pressed="${rkMode === 'week'}">Tuần này</button></div>
       ${list.length ? `<div class="podium">${pod}</div>` : `<p style="position:relative;margin-top:14px">${rkMode === 'week' ? 'Tuần này chưa bạn nào giành thêm sao. Cơ hội dẫn đầu đang chờ em!' : 'Chưa có kết quả nào.'}</p>`}</div>
     ${rows ? `<ol class="rkl">${rows}</ol>` : ''}
-    <div class="mecard">${me ? `<span class="rk"><small>Hạng của em</small>${me.rank}${mv ? `<span class="mv ${mv > 0 ? 'up' : 'dn'}" style="font-size:13px">${mv > 0 ? '▲' + mv : '▼' + -mv}</span>` : ''}</span>` : AVATARS.svg(D.av, 56)}<p>${msg}</p></div>
+    <div class="mecard">${EM(!me ? 'muscle' : me.rank === 1 ? 'crown' : mv > 0 ? 'rocket' : 'muscle', 48)}${me ? `<span class="rk"><small>Hạng của em</small>${me.rank}${mv ? `<span class="mv ${mv > 0 ? 'up' : 'dn'}" style="font-size:13px">${mv > 0 ? '▲' + mv : '▼' + -mv}</span>` : ''}</span>` : ''}<p>${msg}</p></div>
     ${us.length ? `<div class="nudge">📮 Em có <b>${us.length} mã kết quả</b> chưa có trong bảng này. Gửi cho thầy cô để được cộng sao!<button class="btn gold wide" data-tab="me" style="margin-top:10px;min-height:44px">Xem mã để gửi</button></div>` : ''}
-    ${rkMode === 'all' && weekTop.length ? `<div class="card"><b>Tiến bộ nhất tuần</b><div class="prog3">${weekTop.map(r => `<span>${esc(r.name)} +${r.v}⭐</span>`).join('')}</div></div>` : ''}
+    ${rkMode === 'all' && weekTop.length ? `<div class="card"><b>${EM('rocket', 24)} Tiến bộ nhất tuần</b><div class="prog3">${weekTop.map(r => `<span>${esc(r.name)} +${r.v}⭐</span>`).join('')}</div></div>` : ''}
     ${goal}
     <p class="tiny muted center">Sao mỗi bài tính theo lần làm tốt nhất (50% → 1 sao, 70% → 2 sao, 90% → 3 sao), gồm cả trận đấu trên lớp. Bảng chỉ hiện tên 10 bạn dẫn đầu.</p></div>`;
   $('#rkRef').onclick = () => refreshBoard(true);
@@ -888,7 +919,7 @@ async function takeBoardLink() {
 function filled(c) { return QPARSE.blanks(c.t).map(p => p.b ? `<span class="fill">${M(p.b[0])}</span>` : M(p.s)).join(''); }
 function renderBook() {
   const n = Object.keys(D.cards).length, tot = allLevels().reduce((a, x) => a + x.l.cards.length, 0);
-  let h = `<div class="page"><h2>Sổ bí kíp · Toán ${D.g}</h2><p class="muted" style="margin:0">Đã mở khoá ${n}/${tot} bí kíp. Mỗi bí kíp là một khái niệm, định lí, quy tắc hay công thức em đã tự hoàn thành. Dùng sổ này để ôn trước khi kiểm tra.</p>`;
+  let h = `<div class="page"><h2>${EM('books', 34)} Sổ bí kíp · Toán ${D.g}</h2><p class="muted" style="margin:0">Đã mở khoá ${n}/${tot} bí kíp. Mỗi bí kíp là một khái niệm, định lí, quy tắc hay công thức em đã tự hoàn thành. Dùng sổ này để ôn trước khi kiểm tra.</p>`;
   for (const { l } of allLevels()) {
     h += `<div class="kgroup"><h3>${esc(l.lesson)}</h3>` + l.cards.map((c, k) => D.cards[cardKey(l.id, k)] ? `<div class="kc" style="--kc:${kcol(c.k)}"><span class="tag">${esc(c.k)}</span><div class="tx">${filled(c)}</div></div>` : `<div class="kc lock"><span class="tag" style="background:#3b524d">${esc(c.k)}</span><div class="tx muted">${IC.lock(16)} Vượt ải để mở khoá bí kíp này</div></div>`).join('') + '</div>';
   }
@@ -898,7 +929,7 @@ function renderBook() {
 // ---------- huy hiệu ----------
 function renderBadges() {
   const B = BADGES.filter(b => !/^t1\d-|^all1\d/.test(b[0]) || b[0].startsWith('t' + D.g + '-') || b[0] === 'all' + D.g || D.badges[b[0]]); const n = B.filter(b => D.badges[b[0]]).length;
-  $('#view').innerHTML = `<div class="page"><h2>Huy hiệu</h2><p class="muted" style="margin:0">Đã đạt ${n}/${B.length} huy hiệu.</p><div class="badges">${B.map(([k, t, d, c]) => `<div class="bdg ${D.badges[k] ? '' : 'off'}">${medal(c)}<span>${esc(t)}</span><small>${esc(d)}</small></div>`).join('')}</div></div>`;
+  $('#view').innerHTML = `<div class="page"><h2>${EM('gold', 34)} Huy hiệu</h2><p class="muted" style="margin:0">Đã đạt ${n}/${B.length} huy hiệu.</p><div class="badges">${B.map(([k, t, d, c]) => `<div class="bdg ${D.badges[k] ? '' : 'off'}">${medal(c)}<span>${esc(t)}</span><small>${esc(d)}</small></div>`).join('')}</div></div>`;
 }
 
 // ---------- hồ sơ ----------
@@ -910,7 +941,7 @@ function renderMe() {
     <div class="card"><b>Cửa hàng nhân vật</b> <span class="muted tiny">· em đang có ${D.coins} xu</span><div class="shop" id="shop">${PRICE.map((p, i) => { const own = D.owned.includes(i); return `<button data-buy="${i}" aria-pressed="${D.av === i}">${AVATARS.svg(i, 44)}<span class="tiny">${own ? (D.av === i ? 'Đang dùng' : 'Chọn') : `${IC.coin(13)} ${p}`}</span></button>`; }).join('')}</div></div>
     <div class="card codes"><b>Mã kết quả đã tạo</b><p class="tiny muted" style="margin:4px 0">Gửi mã cho thầy cô qua Zalo để thầy cô ghi nhận kết quả. Mỗi lần chơi xong một ải có một mã mới.</p>${D.codes.length ? D.codes.slice().reverse().slice(0, 20).map((c, j) => `<div class="cd"><span>${esc(c.lesson)}<br><span class="muted tiny">${esc(c.date)} · ${c.pct}% · ${c.stars} sao</span></span><button class="btn" style="min-height:40px;font-size:14px" data-copy="${D.codes.length - 1 - j}">Sao chép</button></div>`).join('') : '<p class="muted tiny">Chưa có mã nào.</p>'}</div>
     <div class="card"><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="snd" ${D.snd ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--gold)"> Âm thanh</label>
-      <button class="btn ghost wide" id="reset" style="margin-top:12px">Xoá toàn bộ tiến độ trên máy này</button></div></div>`;
+      <button class="btn ghost wide" id="reset" style="margin-top:12px">Xoá toàn bộ tiến độ trên máy này</button></div><p class="tiny muted center" style="margin-top:14px">${EMO.CREDIT}</p></div>`;
   $('#edMe').onclick = () => renderOnboard(true);
   $('#snd').onchange = e => { D.snd = e.target.checked; save(); };
   $('#shop').onclick = e => {
@@ -967,7 +998,7 @@ function drawCard(msg) {
   pw().classList.toggle('fresh', !C.drawn);
   pw().innerHTML = topBar(`<div class="segs">${P.l.cards.map((_, j) => `<i class="${j < P.ci ? 'on' : j === P.ci ? 'now' : ''}"></i>`).join('')}</div>`) +
     `<div class="stage"><b>Mảnh bí kíp ${P.ci + 1}/${P.l.cards.length}</b><span class="ktag" style="--kc:${kcol(c.k)}">${esc(c.k)}</span></div><div class="ktext" id="kt">${body}</div>
-    ${C.hinted && c.h ? `<div class="hintbox"><b>Gợi ý:</b> ${M(c.h)}</div>` : ''}
+    ${C.hinted && c.h ? `<div class="hintbox">${EM('bulb', 26)} <b>Gợi ý:</b> ${M(c.h)}</div>` : ''}
     <div class="tray" id="tray">${C.chips.map((t, j) => `<button class="chip ${used.has(j) ? 'used' : ''}" data-chip="${j}" style="animation-delay:${j * 0.05}s">${M(t)}</button>`).join('')}</div>
     <p class="tiny muted center" style="margin:0">${C.noBlank ? '' : 'Chạm một mảnh ghép để điền vào chỗ trống đang chọn. Chạm lại chỗ đã điền để gỡ ra.'}</p>
     <div class="acts"><button class="btn" id="kHint">${IC.bulb} Gợi ý${C.hinted ? ' (5 xu)' : ''}</button><button class="btn green" id="kCheck">${C.noBlank ? 'Đã hiểu' : 'Kiểm tra'}</button></div>`;
@@ -1004,7 +1035,7 @@ function cardDone() {
   let gain = 0; if (isNew) { gain = clean ? 5 : 3; D.cards[key] = today(); D.coins += gain; D.xp += gain; } save(); SFX.unlock();
   const c = C.c;
   pw().innerHTML = topBar(`<div class="segs">${P.l.cards.map((_, j) => `<i class="${j <= P.ci ? 'on' : ''}"></i>`).join('')}</div>`) +
-    `<div class="center" style="margin-top:2vh"><div class="rays">${IC.book.replace('width="22" height="22"', 'width="84" height="84"')}</div><h2 style="margin:6px 0 2px;font-size:26px">${isNew ? 'Bí kíp đã mở khoá!' : 'Ôn xong bí kíp!'}</h2>${gain ? `<p style="font-weight:800;color:var(--gold);margin:0">+${gain} xu</p>` : ''}</div>
+    `<div class="center" style="margin-top:2vh"><div class="rays">${EM(isNew ? 'sparkles' : 'books', 104)}</div><h2 style="margin:6px 0 2px;font-size:26px">${isNew ? 'Bí kíp đã mở khoá!' : 'Ôn xong bí kíp!'}</h2>${gain ? `<p style="font-weight:800;color:var(--gold);margin:0">+${gain} xu</p>` : ''}</div>
     <div class="kc" style="--kc:${kcol(c.k)};margin-top:16px"><span class="tag">${esc(c.k)}</span><div class="tx">${filled(c)}</div></div>
     <p class="tiny muted center">Bí kíp được lưu trong Sổ bí kíp để em ôn lại bất cứ lúc nào.</p>
     <div class="acts"><button class="btn gold wide" id="kNext">${P.ci + 1 < P.l.cards.length ? 'Bí kíp tiếp theo' : 'Gặp boss'}</button></div>`;
@@ -1032,7 +1063,7 @@ function question() {
     <div class="qcard"><span class="qb">${tname}</span><div>${M(q.q)}</div></div>${ui}<div id="hintArea"></div>
     <div class="acts" id="qActs">${q.h ? `<button class="btn" id="qHint">${IC.bulb} Gợi ý (5 xu)</button>` : ''}${q.type === 'mc' ? '' : `<button class="btn green" id="qGo" disabled>Kiểm tra</button>`}</div>`;
   bindX();
-  const hb = $('#qHint'); if (hb) hb.onclick = () => { if (P.A.hint) return; if (D.coins < 5) { toast('Em cần 5 xu để xem gợi ý'); return; } D.coins -= 5; P.hints++; P.A.hint = true; save(); SFX.coin(); $('#pCoin').textContent = D.coins; $('#hintArea').innerHTML = `<div class="hintbox"><b>Gợi ý:</b> ${M(q.h)}</div>`; hb.disabled = true; };
+  const hb = $('#qHint'); if (hb) hb.onclick = () => { if (P.A.hint) return; if (D.coins < 5) { toast('Em cần 5 xu để xem gợi ý'); return; } D.coins -= 5; P.hints++; P.A.hint = true; save(); SFX.coin(); $('#pCoin').textContent = D.coins; $('#hintArea').innerHTML = `<div class="hintbox">${EM('bulb', 26)} <b>Gợi ý:</b> ${M(q.h)}</div>`; hb.disabled = true; };
   if (q.type === 'mc') $('#opts').onclick = e => { const b = e.target.closest('[data-a]'); if (!b || P.A.used) return; judge(+b.dataset.a); };
   if (q.type === 'tf') $('#tfs').onclick = e => { const b = e.target.closest('[data-k]'); if (!b || P.A.used) return; const k = +b.dataset.k; P.A.tf[k] = b.dataset.v === '1'; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); SFX.tap(); const left = P.A.tf.filter(x => x == null).length; $('#qGo').disabled = !!left; $('#qGo').textContent = left ? `Còn ${left} ý` : 'Kiểm tra'; };
   if (q.type === 'short') $('#pad').onclick = e => {
@@ -1061,7 +1092,8 @@ function judge(a) {
   const cls = frac === 1 ? 'good' : frac > 0 ? 'mid' : 'bad';
   const head = frac === 1 ? 'Chính xác!' : q.type === 'tf' ? `Đúng ${k}/4 ý` : 'Chưa đúng';
   const last = P.qi + 1 >= P.qs.length || (P.hearts <= 0);
-  $('#qActs').outerHTML = `<div class="fb ${cls}"><h4>${head}${gain ? ` <span style="font-size:15px;color:var(--gold)">+${gain} xu</span>` : ''}</h4>${lost ? `<p style="margin:0 0 6px;font-weight:700">Em mất một trái tim.${P.hearts > 0 ? ` Còn ${P.hearts}.` : ''}</p>` : ''}${q.e ? `<div class="sol"><b>Lời giải:</b> ${M(q.e)}</div>` : ''}${!wasDown && P.down ? `<p style="margin:8px 0 0;font-weight:800;color:var(--gold)">${esc(P.boss.name)} đã gục! Trả lời tiếp để giành thêm sao.</p>` : ''}<button class="btn gold wide" id="qNext" style="margin-top:12px">${last ? 'Xem kết quả' : 'Câu tiếp theo'}</button></div>`;
+  const face = frac === 1 ? (P.combo >= 3 ? 'fire' : q.type === 'mc' ? 'check' : 'hundred') : frac > 0 ? 'muscle' : 'thinking';
+  $('#qActs').outerHTML = `<div class="fb ${cls}"><h4>${EM(face, 34)} ${head}${gain ? ` <span style="font-size:15px;color:var(--gold)">+${gain} xu</span>` : ''}</h4>${lost ? `<p style="margin:0 0 6px;font-weight:700">Em mất một trái tim.${P.hearts > 0 ? ` Còn ${P.hearts}.` : ''}</p>` : ''}${q.e ? `<div class="sol"><b>Lời giải:</b> ${M(q.e)}</div>` : ''}${!wasDown && P.down ? `<p style="margin:8px 0 0;font-weight:800;color:var(--gold)">${esc(P.boss.name)} đã gục! Trả lời tiếp để giành thêm sao.</p>` : ''}<button class="btn gold wide" id="qNext" style="margin-top:12px">${last ? 'Xem kết quả' : 'Câu tiếp theo'}</button></div>`;
   $('#qNext').onclick = () => { if (last) finish(); else { P.qi++; question(); } };
   const n = $('#qNext'); if (n) setTimeout(() => n.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
 }
@@ -1075,7 +1107,7 @@ function attack(frac) {
   b.style.left = b.style.top = '0';
   const hit = () => { b.remove(); SFX.hit(); const mm = $('#mini'); if (mm) { mm.classList.add('flash'); mm.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px) rotate(-8deg)' }, { transform: 'translateX(7px) rotate(6deg)' }, { transform: 'translateX(0)' }], { duration: 420 }); }
     const d = document.createElement('div'); d.className = 'dmg'; d.textContent = frac === 1 ? 'Trúng đòn!' : `+${Math.round(frac * 100)}%`; document.body.appendChild(d); setTimeout(() => d.remove(), 1000);
-    if (P && P.combo >= 2) { const c = document.createElement('div'); c.className = 'combo'; c.textContent = `Combo ×${P.combo}!`; document.body.appendChild(c); setTimeout(() => c.remove(), 1300); } };
+    if (P && P.combo >= 2) { const c = document.createElement('div'); c.className = 'combo'; c.innerHTML = `${EM(P.combo >= 4 ? 'fire' : 'zap', 30)} Combo ×${P.combo}!`; document.body.appendChild(c); setTimeout(() => c.remove(), 1300); } };
   an.onfinish = hit; an.oncancel = hit;
 }
 function finish() {
@@ -1097,11 +1129,11 @@ function finish() {
   const nextX = won ? (() => { const L = allLevels(); const k = L.findIndex(x => x.l.id === id); return L[k + 1] && unlocked(L[k + 1].r, L[k + 1].i) ? L[k + 1].l.id : null; })() : null;
   const review = P.qs.map((q, i) => { const f = fr[i]; const ansTxt = q.type === 'mc' ? `${'ABCD'[q.ans]}. ${M(q.opts[q.ans])}` : q.type === 'tf' ? q.tf.map((v, j) => `${'abcd'[j]}) ${v ? 'Đúng' : 'Sai'}`).join('; ') : esc(q.key); return `<details><summary>${f === 1 ? '✓' : f > 0 ? '◐' : '✗'} Câu ${i + 1} · ${f === 1 ? 'đúng' : f > 0 ? `đạt ${Math.round(f * 100)}%` : P.answered[i] == null ? 'chưa làm' : 'sai'}</summary><div style="margin-top:6px">${M(q.q)}</div><div style="margin-top:6px"><b>Đáp án:</b> ${ansTxt}</div>${q.e ? `<div class="muted" style="margin-top:6px">${M(q.e)}</div>` : ''}</details>`; }).join('');
   pw().innerHTML = `<div class="res center" style="padding-top:2vh">
-    ${won ? `<div class="bigstars">${[1, 2, 3].map(k => `<span class="s" data-k="${k}">${IC.star(k <= stars, 68)}</span>`).join('')}</div><h2>Chinh phục thành công!</h2><p class="muted" style="margin:2px 0 0">Em đã hạ ${esc(P.boss.name)}.</p>`
-      : `<div class="bossart" style="width:150px">${P.boss.svg}</div><h2>${esc(P.boss.name)} thắng lần này</h2><p class="muted" style="margin:2px 0 0">Đừng nản! Đọc lại lời giải bên dưới rồi thử lại nhé.</p>`}
-    ${lvUp ? `<div class="lvup">${IC.crown(22)} Lên cấp ${lvUp}!</div>` : ''}
+    ${won ? `${EM(stars === 3 ? 'starstruck' : 'partying', 88)}<div class="bigstars">${[1, 2, 3].map(k => `<span class="s" data-k="${k}">${IC.star(k <= stars, 68)}</span>`).join('')}</div><h2>Chinh phục thành công!</h2><p class="muted" style="margin:2px 0 0">Em đã hạ ${esc(P.boss.name)}.</p>`
+      : `<div class="bossart" style="width:150px">${P.boss.svg}</div><h2>${esc(P.boss.name)} thắng lần này</h2><p class="muted" style="margin:2px 0 0">${EM('muscle', 30)} Đừng nản! Đọc lại lời giải bên dưới rồi thử lại nhé.</p>`}
+    ${lvUp ? `<div class="lvup">${EM('gem', 30)} Lên cấp ${lvUp}!</div>` : ''}
     <div class="rgrid"><div><b>${Math.round(pct * 100)}%</b>điểm</div><div><b>${P.cardsOk}/${P.l.cards.length}</b>bí kíp tự làm</div><div><b id="rCoin">+0</b>xu thưởng</div></div>
-    ${goalNow ? `<div class="nudge" style="text-align:left">🎯 <b>Hoàn thành mục tiêu tuần!</b> Em đã vượt ${WGOAL} ải trong tuần này: +${CHEST} xu.</div>` : won ? `<p class="tiny muted" style="margin:0">Mục tiêu tuần: ${Math.min(w.n, WGOAL)}/${WGOAL} ải</p>` : ''}
+    ${goalNow ? `<div class="nudge" style="text-align:left">${EM('fireworks', 30)} <b>Hoàn thành mục tiêu tuần!</b> Em đã vượt ${WGOAL} ải trong tuần này: +${CHEST} xu.</div>` : won ? `<p class="tiny muted" style="margin:0">Mục tiêu tuần: ${Math.min(w.n, WGOAL)}/${WGOAL} ải</p>` : ''}
     ${newB.length ? `<div class="card" style="margin-top:0">${newB.map(k => { const b = BADGES.find(x => x[0] === k); return `<div style="display:flex;gap:10px;align-items:center;text-align:left">${medal(b[3], 44)}<span><b>Huy hiệu mới: ${esc(b[1])}</b><br><span class="tiny muted">${esc(b[2])}</span></span></div>`; }).join('')}</div>` : ''}
     <div class="codebox"><b>Mã kết quả gửi thầy cô</b><span class="tiny muted"> · ${esc(D.me.name)}, lớp ${esc(D.me.cls)}${D.me.no ? ', STT ' + D.me.no : ''}</span><code>${esc(code)}</code><div class="acts" style="padding-top:4px"><button class="btn" id="rCopy">Sao chép mã</button>${navigator.share ? '<button class="btn" id="rShare">Gửi qua Zalo…</button>' : ''}</div></div>
     <div class="review"><h3 style="margin:18px 0 4px;text-align:left">Xem lại các câu</h3>${review}</div>
