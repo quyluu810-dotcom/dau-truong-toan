@@ -171,6 +171,7 @@ textarea.inp{min-height:160px;padding:10px 12px;line-height:1.5;resize:vertical}
   <div id="v-backup" class="card" hidden>
     <h2>Sao lưu dữ liệu</h2>
     <p id="backupInfo"></p>
+    <p class="note" id="storeInfo" style="margin-top:-6px"></p>
     <p class="note" style="margin-top:0">Lớp học, ngân hàng câu hỏi và kết quả được lưu trong trình duyệt của máy này. Nếu xoá lịch sử duyệt web hoặc đổi máy, dữ liệu sẽ mất, nên thỉnh thoảng hãy tải file sao lưu về (ví dụ cất vào ổ E hoặc Google Drive). Khi sang máy khác, mở trang này và chọn “Khôi phục từ file”.</p>
     <div class="row" style="margin-top:12px"><button class="btn gold" id="bBackup">Tải file sao lưu (.json)</button><label class="btn"><input type="file" id="fRestore" accept=".json,application/json" hidden>Khôi phục từ file</label></div>
   </div>
@@ -947,13 +948,48 @@ const STORE = (() => {
   let D = (() => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && x.v === 1 ? Object.assign(empty(), x) : empty(); } catch (e) { return empty(); } })();
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   let lastErr = '';
+  // ---------- nơi lưu: IndexedDB của trình duyệt (hàng trăm MB); không dùng được thì quay về localStorage (~5 MB) ----------
+  let where = 'ls', loaded = false, db = null, timer = null, writing = Promise.resolve();
+  const idb = (mode, fn) => new Promise((res, rej) => { const tx = db.transaction('kv', mode); const st = tx.objectStore('kv'); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => rej(tx.error); });
+  const open = () => new Promise((res, rej) => { const r = indexedDB.open('dau-truong-toan', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); });
+  const ready = (async () => {
+    try {
+      if (!window.indexedDB) throw new Error('no idb');
+      db = await open();
+      let txt = await idb('readonly', st => st.get(KEY));
+      if (txt == null) { // lần đầu: chuyển dữ liệu cũ từ localStorage sang
+        const old = localStorage.getItem(KEY);
+        if (old) { await idb('readwrite', st => st.put(old, KEY)); const back = await idb('readonly', st => st.get(KEY)); if (back === old) { localStorage.removeItem(KEY); localStorage.setItem(KEY + '.da-chuyen', new Date().toISOString()); } txt = old; }
+      }
+      if (txt) { const x = JSON.parse(txt); if (x && x.v === 1) D = Object.assign(empty(), x); }
+      where = 'idb';
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    } catch (e) { where = 'ls'; db = null; }
+    loaded = true;
+  })();
+  function writeIdb() {
+    clearTimeout(timer); timer = null; const txt = JSON.stringify(D);
+    writing = writing.then(() => idb('readwrite', st => st.put(txt, KEY))).then(() => { lastErr = ''; }).catch(e => { lastErr = 'Không lưu được vào bộ nhớ trình duyệt: ' + (e && e.name === 'QuotaExceededError' ? 'ổ đĩa đã đầy.' : 'hãy tải lại trang rồi thử lại.'); });
+    return writing;
+  }
   function save() {
+    if (!loaded) return true; // chưa mở xong kho dữ liệu thì chưa ghi, tránh ghi đè bằng dữ liệu rỗng
+    if (where === 'idb') { if (!timer) timer = setTimeout(writeIdb, 250); return true; }
     try { localStorage.setItem(KEY, JSON.stringify(D)); lastErr = ''; return true; }
     catch (e) { // đầy bộ nhớ: bỏ hình trong các bộ câu hỏi rồi thử lại
       let stripped = false; D.sets.forEach(s => s.qs.forEach(q => { if (q.img) { q.img = null; stripped = true; } }));
       try { localStorage.setItem(KEY, JSON.stringify(D)); lastErr = stripped ? 'Bộ nhớ trình duyệt đầy nên hình trong câu hỏi không được lưu lại.' : ''; return true; }
       catch (e2) { lastErr = 'Không lưu được: bộ nhớ trình duyệt đã đầy. Hãy sao lưu rồi xoá bớt dữ liệu cũ.'; return false; }
     }
+  }
+  // ghi ngay khi rời trang hoặc ẩn trang
+  const now = () => { if (timer) writeIdb(); };
+  addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') now(); });
+  async function usage() {
+    const used = new Blob([JSON.stringify(D)]).size; let quota = null, total = null;
+    try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); quota = e.quota; total = e.usage; } } catch (e) {}
+    let persisted = false; try { persisted = !!(navigator.storage && navigator.storage.persisted && await navigator.storage.persisted()); } catch (e) {}
+    return { where, used, quota, total, persisted };
   }
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -1025,7 +1061,7 @@ const STORE = (() => {
     for (const k of ['classes', 'sets', 'sessions', 'quests']) for (const it of x[k] || []) { const i = D[k].findIndex(y => y.id === it.id); if (i >= 0) D[k][i] = it; else D[k].push(it); } }
     save();
   }
-  return { quests, saveQuest, delQuest, hasSrc, flush, parseRoster, classes, saveClass, delClass, getClass, sets, saveSet, delSet, addSession, sessions, delSession, stats, stars, exportJSON, importJSON, err: () => lastErr, today };
+  return { quests, saveQuest, delQuest, hasSrc, flush, parseRoster, classes, saveClass, delClass, getClass, sets, saveSet, delSet, addSession, sessions, delSession, stats, stars, exportJSON, importJSON, err: () => lastErr, today, ready, usage, saved: () => writing };
 })();
 </script>
 <script>/* Nội dung các ải Toán 10, 11, 12 (tự soạn theo SGK Kết nối tri thức), sinh từ data/toan12*.txt bằng tools/build_quest.js */
@@ -1793,7 +1829,7 @@ async function syncAll(loud) {
   if (tot) toast(`Đã tự nhận ${tot} kết quả mới (${where.join(', ')})`); else if (loud) toast('Chưa có kết quả mới');
   if (S.view === 'map') renderMap();
 }
-setTimeout(() => syncAll(false), 1500);
+STORE.ready.then(() => setTimeout(() => syncAll(false), 1500));
 setInterval(() => { if (document.visibilityState === 'visible') syncAll(false); }, 180000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - Math.max(0, ...STORE.classes().map(c => c.syncAt || 0)) > 60000) syncAll(false); });
 function syncBar(C) {
@@ -1935,7 +1971,10 @@ async function openShareRank(fresh) {
 // ---------- sao lưu ----------
 function renderBackup() {
   const n = { c: STORE.classes().length, s: STORE.sets().length, r: STORE.sessions().length };
-  $('#backupInfo').textContent = `Trình duyệt này đang giữ ${n.c} lớp, ${n.s} bộ câu hỏi và ${n.r} buổi chơi.`;
+  $('#backupInfo').textContent = `Trình duyệt này đang giữ ${n.c} lớp, ${n.s} bộ câu hỏi và ${n.r} buổi chơi, kết quả.`;
+  STORE.usage().then(u => { const el = $('#storeInfo'); if (!el) return;
+    const mb = b => b == null ? '?' : b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : (b / 1e6).toFixed(b < 1e7 ? 2 : 1).replace('.', ',') + ' MB';
+    el.innerHTML = u.where === 'idb' ? `<b>Bộ nhớ:</b> dữ liệu đang chiếm <b>${mb(u.used)}</b> trong bộ nhớ lớn của trình duyệt (IndexedDB)${u.quota ? `, trình duyệt cho phép dùng tới khoảng <b>${mb(u.quota)}</b>` : ''}. ${u.persisted ? 'Trình duyệt đã đồng ý giữ dữ liệu lâu dài, không tự xoá khi máy thiếu chỗ.' : ''}` : `<b>Bộ nhớ:</b> trình duyệt này không mở được bộ nhớ lớn nên đang dùng bộ nhớ nhỏ (khoảng 5 MB); dữ liệu chiếm <b>${mb(u.used)}</b>. Nên dùng Chrome hoặc Edge bản mới, không dùng chế độ ẩn danh.`; });
 }
 $('#bBackup').onclick = () => download(`dau-truong-toan-sao-luu-${STORE.today()}.json`, STORE.exportJSON(), 'application/json');
 $('#fRestore').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { STORE.importJSON(await f.text(), 'merge'); toast(STORE.err() || 'Đã khôi phục dữ liệu'); renderView(); } catch (err) { toast(err.message || 'File không hợp lệ'); } };
@@ -2227,7 +2266,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowDown' && G.phase === 'rev' && !G.online && G.mode === 'boss') { e.preventDefault(); setCount(G.count - 1); }
 });
 window.addEventListener('beforeunload', () => { if (NETC) try { NETC.clearRetained(); } catch (e) {} });
-renderView();
+STORE.ready.then(renderView);
 }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
