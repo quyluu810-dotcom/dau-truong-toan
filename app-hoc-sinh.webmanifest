@@ -1,0 +1,19 @@
+{
+  "id": "chinh-phuc.html",
+  "name": "Bản đồ chinh phục Toán",
+  "short_name": "Chinh phục Toán",
+  "description": "Vượt ải Toán THPT: mở khoá bí kíp lí thuyết, hạ boss bằng câu hỏi, thi đua bảng xếp hạng lớp.",
+  "lang": "vi",
+  "start_url": "chinh-phuc.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d2724",
+  "theme_color": "#0d2724",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/hoc-sinh-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/hoc-sinh-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/hoc-sinh-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

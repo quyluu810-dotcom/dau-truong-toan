@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#10302c">
 <title>Đấu trường Toán · Học sinh</title>
+<link rel="manifest" href="app-hoc-sinh.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/hoc-sinh-48.png">
+<link rel="apple-touch-icon" href="icons/hoc-sinh-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Chinh phục Toán">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
@@ -384,5 +391,6 @@ window.addEventListener('hashchange', () => location.reload());
 if (code) connect(code).catch(() => { $('#joinMsg').textContent = 'Không kết nối được. Kiểm tra mạng rồi tải lại trang.'; });
 }
 </script>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

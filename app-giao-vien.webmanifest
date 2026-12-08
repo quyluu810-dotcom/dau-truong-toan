@@ -1,0 +1,18 @@
+{
+  "id": "index.html",
+  "name": "Đấu trường Toán",
+  "short_name": "Đấu trường Toán",
+  "description": "Trò chơi trắc nghiệm Toán cho cả lớp: thầy cô chiếu lên TV, học sinh trả lời bằng điện thoại.",
+  "lang": "vi",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10302c",
+  "theme_color": "#10302c",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/giao-vien-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/giao-vien-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/giao-vien-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đấu trường Toán</title>
+<link rel="manifest" href="app-giao-vien.webmanifest">
+<meta name="theme-color" content="#10302c">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/giao-vien-48.png">
+<link rel="apple-touch-icon" href="icons/giao-vien-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Đấu trường Toán">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
@@ -2124,5 +2132,6 @@ window.addEventListener('beforeunload', () => { if (NETC) try { NETC.clearRetain
 renderView();
 }
 </script>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>
