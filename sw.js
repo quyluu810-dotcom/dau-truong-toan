@@ -2,7 +2,7 @@
    - Trang .html: lấy bản mới trên mạng trước (đợi tối đa 4 giây), mất mạng thì dùng bản đã lưu.
    - Thư viện, biểu tượng, phông chữ: dùng bản đã lưu cho nhanh, đồng thời tải bản mới về.
    Khi sửa sw.js, tăng VER để điện thoại xoá bộ nhớ đệm cũ. */
-const VER = '2026-12-08a';
+const VER = '2026-12-08b';
 const CACHE = 'dtt-' + VER;
 const CORE = [
   'index.html', 'chinh-phuc.html', 'hs.html',

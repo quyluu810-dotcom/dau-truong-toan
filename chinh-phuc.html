@@ -324,6 +324,8 @@ h2,.banner .bt b,.node .disc,.res h2,.stats b,.rgrid b,.pill,.btn,.disp,.pad but
 .mv{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;font-size:13px;font-weight:800;vertical-align:middle}.mv.up{background:#3ddc8433;color:var(--ok)}.mv.dn{background:#ff7a6b33;color:var(--bad)}
 .nudge{margin-top:12px;padding:12px 14px;border-radius:16px;background:#ffd25e1a;border:2px dashed #ffd25e77;font-size:14.5px;font-weight:600}
 .prog3{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.prog3 span{padding:4px 10px;border-radius:999px;background:#3ddc841f;color:var(--ok);font-weight:800;font-size:13.5px}
+.syncbox{display:flex;gap:10px;align-items:center;margin:12px 0 0;padding:12px 14px;border-radius:16px;background:#ffffff12;font-weight:600;font-size:14.5px;text-align:left}.syncbox.ok{background:#3ddc8420;box-shadow:inset 0 0 0 2px #3ddc8466}.syncbox.bad{background:#ff7a6b1c}
+details.codebox summary{cursor:pointer;list-style:none}details.codebox summary::-webkit-details-marker{display:none}details.codebox:not([open]) summary::after{content:" ▸ bấm để xem";font-size:12px;color:var(--muted)}
 .emptyrk{text-align:center;padding:10px 4px}.emptyrk svg{animation:floaty 2.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.bigstars .s{opacity:1;transform:none}}
 .emo{display:inline-grid;place-items:center;vertical-align:middle;line-height:1;flex:none;overflow:visible}.emo>svg{width:100%!important;height:100%!important}
@@ -497,6 +499,8 @@ const BXH = (() => {
     return { key, topic: 'dtt1/bxh/' + [...tb.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('') };
   }
   async function seal(key, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj)))); const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out; }
+  async function sealRaw(key, u8) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, u8)); const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out; }
+  async function unsealRaw(key, u8) { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12) }, key, u8.slice(12))); }
   async function unseal(key, u8) { return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12) }, key, u8.slice(12)))); }
 
   // thư viện kết nối chỉ tải khi cần
@@ -548,6 +552,56 @@ const BXH = (() => {
     });
   }
 
+  // ===== hộp thư lớp: mỗi học sinh giữ một thư (toàn bộ mã kết quả gần đây) trên máy chủ; máy thầy cô mở trang là nhận hết =====
+  async function inbox(code) {
+    const { key } = await keys(code);
+    const tb = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('dau-truong-toan/v1/hop-thu/' + code)));
+    return { key, base: 'dtt1/in/' + [...tb.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('') };
+  }
+  async function zip(u8) { if (!window.CompressionStream) return u8; const s = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); }
+  async function unzip(u8) { const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); }
+  const meId = (name, no) => fnv('hs|' + fold(name) + '|' + (no || '')).slice(0, 8);
+  // học sinh gửi thư; trả về số máy chủ đã nhận
+  async function send(code, name, no, obj, wait = 9000) {
+    const { key, base } = await inbox(code); const topic = base + '/' + meId(name, no);
+    const raw = enc.encode(JSON.stringify(obj)), z = await zip(raw);
+    const flag = new Uint8Array([z === raw ? 0 : 1]); const body = new Uint8Array(1 + z.length); body.set(flag); body.set(z, 1);
+    const d = await sealRaw(key, body);
+    if (isLocal()) { localStorage.setItem('dtt.fake.' + topic, b64(d)); return 1; }
+    await lib();
+    return new Promise(res => {
+      let ok = 0, left = BROKERS.length; const cs = []; let ended = false;
+      const finish = () => { if (ended) return; ended = true; clearTimeout(t); cs.forEach(c => { try { c.end(true); } catch (e) {} }); res(ok); };
+      const t = setTimeout(finish, wait); const done = () => { if (--left <= 0) finish(); };
+      for (const url of BROKERS) {
+        const c = mqtt.connect(url, { clientId: 'dtts_' + newKey(), clean: true, connectTimeout: 7000, reconnectPeriod: 0, protocolVersion: 4 }); cs.push(c); let fin = false;
+        const once = () => { if (!fin) { fin = true; done(); } };
+        c.on('connect', () => c.publish(topic, d, { qos: 1, retain: true }, err => { if (!err) ok++; once(); }));
+        c.on('error', once); c.on('close', once);
+      }
+    });
+  }
+  // máy thầy cô nhận mọi thư của lớp (mỗi học sinh một thư, lấy bản mới nhất)
+  async function collect(code, wait = 8000) {
+    const { key, base } = await inbox(code); const got = new Map();
+    const take = async (topic, u8) => { try { let b = await unsealRaw(key, u8); b = b[0] === 1 ? await unzip(b.slice(1)) : b.slice(1); const o = JSON.parse(dec.decode(b)); const old = got.get(topic); if (!old || (o.at || 0) > (old.at || 0)) got.set(topic, o); } catch (e) {} };
+    if (isLocal()) { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('dtt.fake.' + base + '/')) await take(k.slice(9), unb64(localStorage.getItem(k))); } return [...got.values()]; }
+    await lib();
+    return new Promise(res => {
+      let left = BROKERS.length; const cs = []; let ended = false; const pend = [];
+      const finish = async () => { if (ended) return; ended = true; clearTimeout(t); cs.forEach(c => { try { c.end(true); } catch (e) {} }); await Promise.all(pend); res([...got.values()]); };
+      const t = setTimeout(finish, wait); const done = () => { if (--left <= 0) finish(); };
+      for (const url of BROKERS) {
+        const c = mqtt.connect(url, { clientId: 'dttc_' + newKey(), clean: true, connectTimeout: 6000, reconnectPeriod: 0, protocolVersion: 4 }); cs.push(c); let fin = false, quiet = null;
+        const once = () => { if (!fin) { fin = true; done(); } };
+        // thư giữ lại đến dồn dập ngay sau khi đăng kí; im lặng 1,5 giây thì coi như đã nhận hết ở máy chủ này
+        const bump = () => { clearTimeout(quiet); quiet = setTimeout(once, 1500); };
+        c.on('connect', () => { c.subscribe(base + '/+', { qos: 0 }); bump(); });
+        c.on('message', (tp, payload) => { if (payload && payload.length) pend.push(take(tp, new Uint8Array(payload))); bump(); });
+        c.on('error', once); c.on('close', once);
+      }
+    });
+  }
   // mốc tính: tuần từ thứ Hai, tháng từ ngày 1, năm học từ 1/8
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   function periods(now = new Date()) {
@@ -562,7 +616,7 @@ const BXH = (() => {
     const has = rows.filter(r => r.played > 0 || r.Y > 0 || r.W > 0 || r.M > 0);
     const named = new Set();
     for (const m of MODES) top(has, m).slice(0, 10).forEach(r => named.add(r.no));
-    return { v: 2, cls, at: Date.now(), ws: P.week, ms: P.month, ys: P.year, yl: P.yl, ml: P.ml, n: rows.length,
+    return { v: 2, cls, at: Date.now(), H: rows.map(r => hashName(r.name)), ws: P.week, ms: P.month, ys: P.year, yl: P.yl, ml: P.ml, n: rows.length,
       R: has.sort((a, b) => b.Y - a.Y).map(r => [named.has(r.no) ? r.name : '', hashName(r.name), r.no, r.Y, r.W, r.M, r.passed, r.pw, r.pm]) };
   }
   function top(rows, m) {
@@ -584,7 +638,7 @@ const BXH = (() => {
     return L.map(r => ({ ...r, stars: r.Y, v: val(r), rank: 1 + L.filter(x => val(x) > val(r)).length }));
   }
   function findMe(list, name, no) { const h = hashName(name); return list.find(r => r.h === h) || (no != null ? list.find(r => r.no === +no) : null) || null; }
-  return { publish, fetch, snapshot, ranked, findMe, newKey, hashName, fold, periods, norm, MODES };
+  return { publish, fetch, send, collect, snapshot, ranked, findMe, newKey, hashName, fold, periods, norm, MODES };
 })();
 </script>
 <script>/* ===== Hình động (Noto Emoji Animation của Google, CC BY 4.0) phát bằng lottie-web; khi chưa tải xong hoặc mất mạng thì hiện emoji thường ===== */
@@ -774,7 +828,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-tab]
 // ---------- giới thiệu lần đầu ----------
 function renderOnboard(edit) {
   $('#tabs').hidden = !edit; $('#hud').hidden = !edit;
-  const me = D.me || { name: '', cls: '', no: '' };
+  const me = D.me || { name: '', cls: D.bxh && D.bxh.snap && D.bxh.snap.cls !== '…' ? D.bxh.snap.cls : '', no: '' };
   $('#view').innerHTML = `<div class="page">
     ${edit ? '<h2>Sửa thông tin</h2>' : `<div class="center" style="margin-top:4vh">${BOSS.dragon.svg.replace('<svg', '<svg width="150" height="135"')}<h2 style="font-size:30px;line-height:1.15;margin-top:6px">Bản đồ chinh phục<br><span style="color:var(--gold)">Toán THPT</span></h2><p class="muted" style="margin:6px 0 0">Mỗi bài học là một ải. Mở khoá bí kíp kiến thức, hạ boss bằng câu hỏi, thu thập sao và huy hiệu.</p></div>`}
     <div class="card">
@@ -783,7 +837,7 @@ function renderOnboard(edit) {
         <label class="field">Lớp<input class="inp" id="oCls" maxlength="10" value="${esc(me.cls)}" placeholder="12A1"></label>
         <label class="field">Số thứ tự<input class="inp" id="oNo" inputmode="numeric" maxlength="3" value="${esc(me.no)}" placeholder="Ví dụ: 7"></label>
       </div>
-      <p class="tiny muted" style="margin:-4px 0 12px">Số thứ tự theo danh sách lớp của thầy cô, để thầy cô ghi nhận đúng kết quả của em.</p>
+      <p class="tiny muted" style="margin:-4px 0 12px" id="oChk">Số thứ tự theo danh sách lớp của thầy cô, để thầy cô ghi nhận đúng kết quả của em.</p>
       <div class="field" style="margin-bottom:6px">Khối lớp</div><div class="gsw" id="oG">${GRADES.map(g => `<button class="chip2" data-g="${g}" aria-pressed="${D.g === g}">Toán ${g}</button>`).join('')}</div>
       <div class="field" style="margin-bottom:6px">Chọn nhân vật</div>
       <div class="shop" id="oAv">${[0, 1].concat(D.owned.filter(i => i > 1)).map(i => `<button data-av="${i}" aria-pressed="${D.av === i}">${AVATARS.svg(i, 44)}<span class="tiny">${AVN[i]}</span></button>`).join('')}</div>
@@ -793,13 +847,17 @@ function renderOnboard(edit) {
     </div></div>`;
   $('#oAv').onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; D.av = +b.dataset.av; $$('#oAv button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
   $('#oNo').oninput = e => e.target.value = e.target.value.replace(/\D/g, '');
+  const H = D.bxh && D.bxh.snap && D.bxh.snap.H;
+  if (H) { const chk = () => { const v = $('#oName').value.trim(); if (v.length < 4) return; const ok = H.includes(BXH.hashName(v)); $('#oChk').innerHTML = ok ? `<span style="color:var(--ok);font-weight:700">✓ Họ tên có trong danh sách lớp ${esc(D.bxh.snap.cls)}.</span>` : `<span style="color:var(--gold);font-weight:700">Họ tên chưa khớp danh sách lớp ${esc(D.bxh.snap.cls)}: kiểm tra dấu và viết đủ họ tên.</span> Số thứ tự giúp thầy cô ghi đúng kết quả.`; }; $('#oName').addEventListener('input', chk); chk(); }
   $('#oG').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; D.g = +b.dataset.g; $$('#oG button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
   $('#oCls').oninput = e => { const m = e.target.value.match(/^\s*(1[0-2])/); if (m && GRADES.includes(+m[1])) { D.g = +m[1]; $$('#oG button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.g === D.g)); } };
+  if (!edit && me.cls) $('#oCls').oninput({ target: $('#oCls') });
   $('#oGo').onclick = () => {
     const name = $('#oName').value.replace(/\s+/g, ' ').trim(), cls = $('#oCls').value.replace(/\s+/g, '').toUpperCase(), no = $('#oNo').value.trim();
     if (name.length < 2) { toast('Em hãy nhập họ và tên'); $('#oName').focus(); return; }
     if (!cls) { toast('Em hãy nhập lớp, ví dụ 12A1'); $('#oCls').focus(); return; }
     D.me = { name, cls, no: no ? +no : null }; markDay(); save(); $('#tabs').hidden = false; SFX.unlock(); window.scrollTo(0, 0); go('map');
+    if (linked() && D.codes.length) syncNow();
   };
 }
 
@@ -898,7 +956,7 @@ async function refreshBoard(loud) {
     if (now && old && now.rank !== old.rank) toast(now.rank < old.rank ? `Tuyệt! Em đã lên hạng ${now.rank} (▲${old.rank - now.rank})` : `Bảng xếp hạng mới: em đang hạng ${now.rank}`);
     else if (loud) toast('Đã tải bảng xếp hạng mới nhất');
   } else if (loud) toast(snap ? 'Bảng xếp hạng đã là mới nhất' : 'Chưa tải được bảng mới. Kiểm tra mạng rồi thử lại.');
-  if ($('#play').hidden && (tab === 'rank' || tab === 'map')) go(tab);
+  if (D.me && $('#play').hidden && (tab === 'rank' || tab === 'map')) go(tab);
 }
 function renderRank() {
   const w = wk();
@@ -937,12 +995,38 @@ function renderRank() {
       ${noMonth ? `<p style="position:relative;margin-top:14px">Bảng tháng sẽ có khi thầy cô cập nhật bảng xếp hạng lần tới.</p>` : list.length ? `<div class="podium">${pod}</div>` : `<p style="position:relative;margin-top:14px">${per ? `${kw[0].toUpperCase() + kw.slice(1)} chưa bạn nào giành thêm sao. Cơ hội dẫn đầu đang chờ em!` : 'Chưa có kết quả nào.'}</p>`}</div>
     ${rows && !noMonth ? `<ol class="rkl">${rows}</ol>` : ''}
     <div class="mecard">${EM(!me ? 'muscle' : me.rank === 1 ? 'crown' : mv > 0 ? 'rocket' : 'muscle', 48)}${me ? `<span class="rk"><small>Hạng ${kw}</small>${me.rank}${mv ? `<span class="mv ${mv > 0 ? 'up' : 'dn'}" style="font-size:13px">${mv > 0 ? '▲' + mv : '▼' + -mv}</span>` : ''}</span>` : ''}<p>${msg}</p></div>
-    ${us.length ? `<div class="nudge">📮 Em có <b>${us.length} mã kết quả</b> chưa có trong bảng này. Gửi cho thầy cô để được cộng sao!<button class="btn gold wide" data-tab="me" style="margin-top:10px;min-height:44px">Xem mã để gửi</button></div>` : ''}
+    ${us.length ? (linked() && D.sync && D.sync.ok ? `<div class="nudge">${EM('rocket', 26)} <b>${us.length} kết quả mới</b> của em đã tự gửi cho thầy cô, sẽ vào bảng khi thầy cô mở trang tổng hợp.</div>` : `<div class="nudge">📮 Em có <b>${us.length} mã kết quả</b> chưa có trong bảng này. Gửi cho thầy cô để được cộng sao!<button class="btn gold wide" data-tab="me" style="margin-top:10px;min-height:44px">Xem mã để gửi</button></div>`) : ''}
+    ${inRoster() === false ? `<div class="nudge" style="border-color:#ff7a6b88;background:#ff7a6b14">Họ tên “${esc(D.me.name)}” chưa khớp danh sách lớp ${esc(snap.cls)}. Vào <b>Hồ sơ → Sửa họ tên</b> để kết quả được ghi đúng.</div>` : ''}
     ${rkMode !== 'week' ? prog('week', 'tuần') : ''}${rkMode === 'year' && !snap.old ? prog('month', 'tháng') : ''}
     ${goal}
     <p class="tiny muted center">Sao mỗi bài tính theo lần làm tốt nhất (50% → 1 sao, 70% → 2 sao, 90% → 3 sao), gồm cả trận đấu trên lớp. Bảng tuần, tháng tính số sao giành thêm trong kì; bảng năm học tính từ 01/08. Mỗi bảng chỉ hiện tên 10 bạn dẫn đầu.</p></div>`;
   $('#rkRef').onclick = () => refreshBoard(true);
   $$('[data-rk]').forEach(b => b.onclick = () => { rkMode = b.dataset.rk; SFX.tap(); renderRank(); });
+}
+// ---------- tự gửi kết quả cho thầy cô (khi đã mở link lớp) ----------
+const linked = () => !!(D.bxh && D.bxh.key && D.me);
+function syncCodes() { // mỗi ải: lần tốt nhất và lần gần nhất
+  const best = {}, last = {};
+  for (const c of D.codes) { if (!c.code) continue; if (!best[c.id] || c.pct > best[c.id].pct) best[c.id] = c; last[c.id] = c; }
+  return [...new Set([...Object.values(best), ...Object.values(last)])].map(c => c.code);
+}
+let syncP = null;
+function syncNow() {
+  if (!linked()) return Promise.resolve(-1);
+  if (syncP) return syncP;
+  const at = Date.now(), codes = syncCodes();
+  syncP = BXH.send(D.bxh.key, D.me.name, D.me.no, { v: 1, n: D.me.name, c: D.me.cls, s: D.me.no, at, codes }).catch(() => 0).then(n => { D.sync = { at, ok: n > 0, last: n > 0 ? at : (D.sync && D.sync.last) || 0, k: codes.length }; save(); syncP = null; return n; });
+  return syncP;
+}
+const needSync = () => linked() && (!D.sync || !D.sync.ok || D.codes.some(c => (c.ts || 0) > D.sync.at));
+const inRoster = () => { const H = D.bxh && D.bxh.snap && D.bxh.snap.H; return !H || !D.me ? null : H.includes(BXH.hashName(D.me.name)); };
+function linkCard() {
+  if (!D.bxh || !D.bxh.key) return `<div class="card"><b>${EM('rocket', 24)} Kết nối lớp</b><p class="tiny muted" style="margin:6px 0 0">Chưa kết nối. Mở <b>link</b> hoặc quét <b>mã QR lớp</b> thầy cô gửi để kết quả <b>tự gửi</b> cho thầy cô sau mỗi ải và xem bảng xếp hạng lớp.</p></div>`;
+  const ir = inRoster(), sy = D.sync;
+  return `<div class="card linkc"><b>${EM('check', 24)} Đã kết nối lớp ${esc(D.bxh.snap.cls || D.me.cls)}</b>
+    <p class="tiny" style="margin:6px 0 0;font-weight:600">${sy && sy.last ? `Kết quả tự gửi cho thầy cô sau mỗi ải. Lần gửi gần nhất: <b>${fmtAt(sy.last)}</b>.` : 'Kết quả sẽ tự gửi cho thầy cô sau mỗi ải.'}${sy && !sy.ok ? ' <span style="color:var(--bad)">Lần gửi vừa rồi chưa thành công, trò chơi sẽ tự gửi lại.</span>' : ''}</p>
+    ${ir === false ? `<p class="tiny" style="margin:8px 0 0;color:var(--gold);font-weight:700">Họ tên “${esc(D.me.name)}” chưa khớp danh sách lớp của thầy cô. Em sửa lại họ tên cho đúng (đủ dấu, đủ họ và tên) để kết quả được ghi đúng.</p>` : ir ? '<p class="tiny" style="margin:8px 0 0;color:var(--ok);font-weight:700">✓ Họ tên khớp danh sách lớp.</p>' : ''}
+    <button class="btn ghost wide" id="syncMe" style="margin-top:10px;min-height:44px">Gửi lại kết quả ngay</button></div>`;
 }
 async function takeBoardLink() {
   const m = location.hash.match(/[#&]bxh=([a-z0-9]{6,16})(?:\.([A-Za-z0-9_-]+))?/); if (!m) return false;
@@ -978,10 +1062,12 @@ function renderMe() {
       <div class="stats"><div><b>${won}</b>ải đã vượt</div><div><b>${totalStars()}</b>sao</div><div><b>${Object.keys(D.cards).length}</b>bí kíp</div></div>
       <button class="btn ghost wide" id="edMe" style="margin-top:12px">Sửa họ tên, lớp, số thứ tự</button></div>
     <div class="card"><b>Cửa hàng nhân vật</b> <span class="muted tiny">· em đang có ${D.coins} xu</span><div class="shop" id="shop">${PRICE.map((p, i) => { const own = D.owned.includes(i); return `<button data-buy="${i}" aria-pressed="${D.av === i}">${AVATARS.svg(i, 44)}<span class="tiny">${own ? (D.av === i ? 'Đang dùng' : 'Chọn') : `${IC.coin(13)} ${p}`}</span></button>`; }).join('')}</div></div>
-    <div class="card codes"><b>Mã kết quả đã tạo</b><p class="tiny muted" style="margin:4px 0">Gửi mã cho thầy cô qua Zalo để thầy cô ghi nhận kết quả. Mỗi lần chơi xong một ải có một mã mới.</p>${D.codes.length ? D.codes.slice().reverse().slice(0, 20).map((c, j) => `<div class="cd"><span>${esc(c.lesson)}<br><span class="muted tiny">${esc(c.date)} · ${c.pct}% · ${c.stars} sao</span></span><button class="btn" style="min-height:40px;font-size:14px" data-copy="${D.codes.length - 1 - j}">Sao chép</button></div>`).join('') : '<p class="muted tiny">Chưa có mã nào.</p>'}</div>
+    ${linkCard()}
+    <div class="card codes"><b>Mã kết quả ${linked() ? '(dự phòng)' : 'đã tạo'}</b><p class="tiny muted" style="margin:4px 0">${linked() ? 'Kết quả đã tự gửi cho thầy cô. Chỉ dùng mã khi thầy cô yêu cầu.' : 'Gửi mã cho thầy cô qua Zalo để thầy cô ghi nhận kết quả. Mỗi lần chơi xong một ải có một mã mới.'}</p>${D.codes.length ? D.codes.slice().reverse().slice(0, 20).map((c, j) => `<div class="cd"><span>${esc(c.lesson)}<br><span class="muted tiny">${esc(c.date)} · ${c.pct}% · ${c.stars} sao</span></span><button class="btn" style="min-height:40px;font-size:14px" data-copy="${D.codes.length - 1 - j}">Sao chép</button></div>`).join('') : '<p class="muted tiny">Chưa có mã nào.</p>'}</div>
     <div class="card"><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="snd" ${D.snd ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--gold)"> Âm thanh</label>
       <button class="btn ghost wide" id="reset" style="margin-top:12px">Xoá toàn bộ tiến độ trên máy này</button></div><p class="tiny muted center" style="margin-top:14px">${EMO.CREDIT}</p></div>`;
   $('#edMe').onclick = () => renderOnboard(true);
+  const sm = $('#syncMe'); if (sm) sm.onclick = async () => { sm.disabled = true; sm.textContent = 'Đang gửi…'; const n = await syncNow(); toast(n > 0 ? 'Đã gửi kết quả cho thầy cô' : 'Chưa gửi được, kiểm tra mạng rồi thử lại'); if (tab === 'me') renderMe(); };
   $('#snd').onchange = e => { D.snd = e.target.checked; save(); };
   $('#shop').onclick = e => {
     const b = e.target.closest('[data-buy]'); if (!b) return; const i = +b.dataset.buy;
@@ -1162,7 +1248,7 @@ function finish() {
   const code = QCODE.result(payload); const rec = { lesson: P.l.lesson, id, pct: Math.round(pct * 100), stars, date: today(), code, ts: Date.now() };
   const w = wk(); let goalNow = false; if (won) { w.n++; if (w.n >= WGOAL && !w.got) { w.got = true; goalNow = true; D.coins += CHEST; D.xp += CHEST; } }
   const lvUp = lvInfo(D.xp).L > P.lv0 ? lvInfo(D.xp).L : 0;
-  D.codes.push(rec); D.codes = D.codes.slice(-60);
+  D.codes.push(rec); D.codes = D.codes.slice(-200);
   const newB = checkBadges({ nohint: won && P.hints === 0, comeback: won && P.lostBefore }); save();
   if (won) { SFX.win(); confetti(); } else SFX.lose();
   const nextX = won ? (() => { const L = allLevels(); const k = L.findIndex(x => x.l.id === id); return L[k + 1] && unlocked(L[k + 1].r, L[k + 1].i) ? L[k + 1].l.id : null; })() : null;
@@ -1174,12 +1260,14 @@ function finish() {
     <div class="rgrid"><div><b>${Math.round(pct * 100)}%</b>điểm</div><div><b>${P.cardsOk}/${P.l.cards.length}</b>bí kíp tự làm</div><div><b id="rCoin">+0</b>xu thưởng</div></div>
     ${goalNow ? `<div class="nudge" style="text-align:left">${EM('fireworks', 30)} <b>Hoàn thành mục tiêu tuần!</b> Em đã vượt ${WGOAL} ải trong tuần này: +${CHEST} xu.</div>` : won ? `<p class="tiny muted" style="margin:0">Mục tiêu tuần: ${Math.min(w.n, WGOAL)}/${WGOAL} ải</p>` : ''}
     ${newB.length ? `<div class="card" style="margin-top:0">${newB.map(k => { const b = BADGES.find(x => x[0] === k); return `<div style="display:flex;gap:10px;align-items:center;text-align:left">${medal(b[3], 44)}<span><b>Huy hiệu mới: ${esc(b[1])}</b><br><span class="tiny muted">${esc(b[2])}</span></span></div>`; }).join('')}</div>` : ''}
-    <div class="codebox"><b>Mã kết quả gửi thầy cô</b><span class="tiny muted"> · ${esc(D.me.name)}, lớp ${esc(D.me.cls)}${D.me.no ? ', STT ' + D.me.no : ''}</span><code>${esc(code)}</code><div class="acts" style="padding-top:4px"><button class="btn" id="rCopy">Sao chép mã</button>${navigator.share ? '<button class="btn" id="rShare">Gửi qua Zalo…</button>' : ''}</div></div>
+    ${linked() ? `<div class="syncbox" id="syncBox">${EM('rocket', 30)}<span>Đang tự gửi kết quả cho thầy cô…</span></div>` : ''}
+    <details class="codebox" id="codeBox" ${linked() ? '' : 'open'}><summary><b>${linked() ? 'Mã kết quả dự phòng' : 'Mã kết quả gửi thầy cô'}</b><span class="tiny muted"> · ${esc(D.me.name)}, lớp ${esc(D.me.cls)}${D.me.no ? ', STT ' + D.me.no : ''}</span></summary><code>${esc(code)}</code><div class="acts" style="padding-top:4px"><button class="btn" id="rCopy">Sao chép mã</button>${navigator.share ? '<button class="btn" id="rShare">Gửi qua Zalo…</button>' : ''}</div>${linked() ? '' : '<p class="tiny muted" style="margin:6px 0 0">Mẹo: mở link hoặc quét mã QR lớp thầy cô gửi một lần, từ đó kết quả sẽ tự gửi, không cần chép mã.</p>'}</details>
     <div class="review"><h3 style="margin:18px 0 4px;text-align:left">Xem lại các câu</h3>${review}</div>
     <div class="acts" style="flex-direction:column;padding-bottom:10px">${nextX ? `<button class="btn gold wide" id="rNext">Ải tiếp theo</button>` : ''}${won ? '' : `<button class="btn gold wide" id="rAgain">Thử lại</button>`}<button class="btn ${won && !nextX ? 'gold' : 'ghost'} wide" id="rMap">Về bản đồ</button>${won ? `<button class="btn ghost wide" id="rAgain">Chơi lại để lấy thêm sao</button>` : ''}</div></div>`;
   if (won) $$('.bigstars .s').forEach((s, j) => setTimeout(() => { s.classList.add('in'); if (j < stars) SFX.coin(); }, 300 + j * 350));
   { const el = $('#rCoin'), tot = bonus; let t0 = null; const step = t => { if (!el.isConnected) return; t0 = t0 || t; const k = Math.min(1, (t - t0) / 900); el.textContent = '+' + Math.round(tot * k); if (k < 1) requestAnimationFrame(step); }; setTimeout(() => requestAnimationFrame(step), 500); }
   $('#rCopy').onclick = () => copyCode(rec);
+  if (linked()) syncNow().then(n => { const b = $('#syncBox'); if (!b) return; if (n > 0) { b.classList.add('ok'); b.innerHTML = `${EM('check', 30)}<span><b>Đã tự gửi kết quả cho thầy cô</b> lúc ${fmtAt(Date.now())}. Em không cần gửi mã.</span>`; } else { b.classList.add('bad'); b.innerHTML = `${EM('thinking', 30)}<span>Chưa gửi được (mạng yếu). Trò chơi sẽ tự gửi lại khi em mở lần sau, hoặc em gửi mã dự phòng bên dưới.</span>`; const cb = $('#codeBox'); if (cb) cb.open = true; } });
   const sh = $('#rShare'); if (sh) sh.onclick = () => navigator.share({ text: codeMsg(rec) }).catch(() => {});
   $('#rMap').onclick = () => { firstMap = true; quit(); };
   $$('#rAgain').forEach(b => b.onclick = () => { const id2 = P.l.id; startLevel(id2); });
@@ -1202,10 +1290,10 @@ async function takeLink() {
 (async () => {
   await takeLink(); const gotBoard = await takeBoardLink();
   if (!D.me) renderOnboard(false); else { $('#tabs').hidden = false; markDay(); checkBadges(); save(); go(gotBoard ? 'rank' : 'map'); }
-  if (D.bxh && D.bxh.key) refreshBoard(false);
+  if (D.bxh && D.bxh.key) refreshBoard(false).then(() => { if (needSync()) syncNow(); });
 })();
 if (/[?&]test\b/.test(location.search)) window.__cp = { P: () => P, D: () => D, refresh: refreshBoard };
-window.addEventListener('hashchange', async () => { await takeLink(); const b = await takeBoardLink(); if (D.me && $('#play').hidden) go(b ? 'rank' : 'map'); if (b) refreshBoard(false); });
+window.addEventListener('hashchange', async () => { await takeLink(); const b = await takeBoardLink(); if (D.me && $('#play').hidden) go(b ? 'rank' : 'map'); if (b) refreshBoard(false).then(() => { if (needSync()) syncNow(); }); });
 }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
