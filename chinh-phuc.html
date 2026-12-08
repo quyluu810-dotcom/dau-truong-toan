@@ -691,8 +691,37 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 // ---------- dữ liệu của em ----------
 const SK = 'dtt.cp.v1';
 const fresh = () => ({ v: 1, g: 12, me: null, coins: 20, xp: 0, prog: {}, cards: {}, badges: {}, days: [], custom: {}, codes: [], owned: [0, 1], av: 0, snd: true, bxh: null, chest: {}, wk: null });
-let D = (() => { try { const x = JSON.parse(localStorage.getItem(SK) || 'null'); return x && x.v === 1 ? Object.assign(fresh(), x) : fresh(); } catch (e) { return fresh(); } })();
-function save() { try { localStorage.setItem(SK, JSON.stringify(D)); } catch (e) { toast('Không lưu được tiến độ trên trình duyệt này'); } }
+const parseD = t => { try { const x = JSON.parse(t || 'null'); return x && x.v === 1 ? x : null; } catch (e) { return null; } };
+let D = Object.assign(fresh(), parseD(localStorage.getItem(SK)) || {});
+// Lưu chính vào bộ nhớ lớn của trình duyệt (IndexedDB). Vẫn chép thêm một bản vào localStorage khi còn chỗ,
+// để điện thoại tắt ứng dụng ngay sau khi chơi cũng không mất tiến độ; lúc mở lấy bản mới hơn.
+const KV = (() => {
+  let db = null, where = 'ls', loaded = false, timer = null, lsFull = false;
+  const idb = (mode, fn) => new Promise((res, rej) => { const tx = db.transaction('kv', mode); const r = fn(tx.objectStore('kv')); tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => rej(tx.error); });
+  const open = () => new Promise((res, rej) => { const r = indexedDB.open('ban-do-chinh-phuc', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); });
+  const ready = (async () => {
+    try {
+      if (!window.indexedDB) throw 0;
+      db = await open(); const a = parseD(await idb('readonly', st => st.get(SK))), b = parseD(localStorage.getItem(SK));
+      const best = a && b ? ((a.t || 0) >= (b.t || 0) ? a : b) : a || b;
+      if (best) D = Object.assign(fresh(), best);
+      where = 'idb'; if (!a && b) await idb('readwrite', st => st.put(JSON.stringify(D), SK));
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    } catch (e) { where = 'ls'; db = null; }
+    loaded = true;
+  })();
+  function write() {
+    clearTimeout(timer); timer = null; const t = JSON.stringify(D);
+    if (where === 'idb') idb('readwrite', st => st.put(t, SK)).catch(() => toast('Không lưu được tiến độ: bộ nhớ máy có thể đã đầy'));
+    if (!lsFull || where !== 'idb') try { localStorage.setItem(SK, t); } catch (e) { lsFull = true; if (where !== 'idb') toast('Không lưu được tiến độ trên trình duyệt này'); else try { localStorage.removeItem(SK); } catch (e2) {} }
+  }
+  function save() { if (!loaded) return; D.t = Date.now(); if (!timer) timer = setTimeout(write, 200); }
+  const now = () => { if (timer) write(); };
+  addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') now(); });
+  const size = () => new Blob([JSON.stringify(D)]).size;
+  return { ready, save, now, size, where: () => where };
+})();
+const save = () => KV.save();
 const lvInfo = xp => { let L = 1; while (xp >= 40 * L * L) L++; const lo = 40 * (L - 1) * (L - 1), hi = 40 * L * L; return { L, f: (xp - lo) / (hi - lo) }; };
 function markDay() { const t = today(); if (!D.days.includes(t)) { D.days.push(t); D.days = D.days.slice(-60); } }
 function streak() { let n = 0; const d = new Date(); if (!D.days.includes(today())) d.setDate(d.getDate() - 1); for (;;) { const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!D.days.includes(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
@@ -1065,7 +1094,7 @@ function renderMe() {
     ${linkCard()}
     <div class="card codes"><b>Mã kết quả ${linked() ? '(dự phòng)' : 'đã tạo'}</b><p class="tiny muted" style="margin:4px 0">${linked() ? 'Kết quả đã tự gửi cho thầy cô. Chỉ dùng mã khi thầy cô yêu cầu.' : 'Gửi mã cho thầy cô qua Zalo để thầy cô ghi nhận kết quả. Mỗi lần chơi xong một ải có một mã mới.'}</p>${D.codes.length ? D.codes.slice().reverse().slice(0, 20).map((c, j) => `<div class="cd"><span>${esc(c.lesson)}<br><span class="muted tiny">${esc(c.date)} · ${c.pct}% · ${c.stars} sao</span></span><button class="btn" style="min-height:40px;font-size:14px" data-copy="${D.codes.length - 1 - j}">Sao chép</button></div>`).join('') : '<p class="muted tiny">Chưa có mã nào.</p>'}</div>
     <div class="card"><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="snd" ${D.snd ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--gold)"> Âm thanh</label>
-      <button class="btn ghost wide" id="reset" style="margin-top:12px">Xoá toàn bộ tiến độ trên máy này</button></div><p class="tiny muted center" style="margin-top:14px">${EMO.CREDIT}</p></div>`;
+      <button class="btn ghost wide" id="reset" style="margin-top:12px">Xoá toàn bộ tiến độ trên máy này</button></div><p class="tiny muted center" style="margin-top:14px">Tiến độ của em lưu trên máy này (${(KV.size() / 1024).toFixed(0)} KB, ${KV.where() === 'idb' ? 'bộ nhớ lớn của trình duyệt' : 'bộ nhớ thường của trình duyệt'}).<br>${EMO.CREDIT}</p></div>`;
   $('#edMe').onclick = () => renderOnboard(true);
   const sm = $('#syncMe'); if (sm) sm.onclick = async () => { sm.disabled = true; sm.textContent = 'Đang gửi…'; const n = await syncNow(); toast(n > 0 ? 'Đã gửi kết quả cho thầy cô' : 'Chưa gửi được, kiểm tra mạng rồi thử lại'); if (tab === 'me') renderMe(); };
   $('#snd').onchange = e => { D.snd = e.target.checked; save(); };
@@ -1288,12 +1317,13 @@ async function takeLink() {
 }
 
 (async () => {
+  await KV.ready;
   await takeLink(); const gotBoard = await takeBoardLink();
   if (!D.me) renderOnboard(false); else { $('#tabs').hidden = false; markDay(); checkBadges(); save(); go(gotBoard ? 'rank' : 'map'); }
   if (D.bxh && D.bxh.key) refreshBoard(false).then(() => { if (needSync()) syncNow(); });
 })();
 if (/[?&]test\b/.test(location.search)) window.__cp = { P: () => P, D: () => D, refresh: refreshBoard };
-window.addEventListener('hashchange', async () => { await takeLink(); const b = await takeBoardLink(); if (D.me && $('#play').hidden) go(b ? 'rank' : 'map'); if (b) refreshBoard(false).then(() => { if (needSync()) syncNow(); }); });
+window.addEventListener('hashchange', async () => { await KV.ready; await takeLink(); const b = await takeBoardLink(); if (D.me && $('#play').hidden) go(b ? 'rank' : 'map'); if (b) refreshBoard(false).then(() => { if (needSync()) syncNow(); }); });
 }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
