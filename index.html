@@ -1197,27 +1197,49 @@ const BXH = (() => {
         const once = () => { if (!fin) { fin = true; done(); } };
         // bản giữ lại đến ngay sau khi đăng kí; chờ thêm một chút rồi coi như máy chủ này không có
         c.on('connect', () => { c.subscribe(topic, { qos: 0 }); setTimeout(once, 2500); });
-        c.on('message', async (tp, payload) => { if (tp !== topic || !payload || !payload.length) return once(); try { const o = await unseal(key, new Uint8Array(payload)); if (o && o.v === 1 && (!best || (o.at || 0) > (best.at || 0))) best = o; } catch (e) {} once(); });
+        c.on('message', async (tp, payload) => { if (tp !== topic || !payload || !payload.length) return once(); try { const o = await unseal(key, new Uint8Array(payload)); if (o && (o.v === 1 || o.v === 2) && (!best || (o.at || 0) > (best.at || 0))) best = o; } catch (e) {} once(); });
         c.on('error', once); c.on('close', once);
       }
     });
   }
 
-  // ảnh chụp bảng: chỉ ghi tên 10 bạn đầu (cả kì hoặc tuần); các bạn khác chỉ có mã băm tên để tự tìm mình
-  function snapshot(cls, rows, ws) {
-    const has = rows.filter(r => r.played > 0 || r.gain > 0);
-    const topAll = new Set(has.slice().sort((a, b) => b.stars - a.stars || b.passed - a.passed).slice(0, 10).map(r => r.no));
-    const topWeek = new Set(has.filter(r => r.gain > 0).sort((a, b) => b.gain - a.gain || b.stars - a.stars).slice(0, 10).map(r => r.no));
-    return { v: 1, cls, at: Date.now(), ws, n: rows.length, R: has.sort((a, b) => b.stars - a.stars).map(r => [topAll.has(r.no) || topWeek.has(r.no) ? r.name : '', hashName(r.name), r.no, r.stars, r.gain, r.passed, r.week || 0]) };
+  // mốc tính: tuần từ thứ Hai, tháng từ ngày 1, năm học từ 1/8
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function periods(now = new Date()) {
+    const w = new Date(now); w.setDate(w.getDate() - (w.getDay() + 6) % 7);
+    const y0 = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+    return { week: ymd(w), month: ymd(new Date(now.getFullYear(), now.getMonth(), 1)), year: `${y0}-08-01`, yl: `${y0}–${y0 + 1}`, ml: `${now.getMonth() + 1}/${now.getFullYear()}` };
+  }
+  const MODES = ['week', 'month', 'year'];
+  // ảnh chụp bảng: chỉ ghi tên 10 bạn đầu của mỗi bảng (tuần, tháng, năm học); các bạn khác chỉ có mã băm tên để tự tìm mình
+  // hàng: [tên|'', mã băm, STT, sao năm học, sao tuần, sao tháng, số bài đạt, số bài làm trong tuần, số bài làm trong tháng]
+  function snapshot(cls, rows, P) {
+    const has = rows.filter(r => r.played > 0 || r.Y > 0 || r.W > 0 || r.M > 0);
+    const named = new Set();
+    for (const m of MODES) top(has, m).slice(0, 10).forEach(r => named.add(r.no));
+    return { v: 2, cls, at: Date.now(), ws: P.week, ms: P.month, ys: P.year, yl: P.yl, ml: P.ml, n: rows.length,
+      R: has.sort((a, b) => b.Y - a.Y).map(r => [named.has(r.no) ? r.name : '', hashName(r.name), r.no, r.Y, r.W, r.M, r.passed, r.pw, r.pm]) };
+  }
+  function top(rows, m) {
+    const v = r => m === 'week' ? r.W : m === 'month' ? r.M : r.Y, p = r => m === 'week' ? r.pw : m === 'month' ? r.pm : r.passed;
+    return rows.filter(r => v(r) > 0 || (m !== 'year' && p(r) > 0)).sort((a, b) => v(b) - v(a) || p(b) - p(a) || b.Y - a.Y);
+  }
+  // bảng cũ (bản 1) đổi sang dạng mới; bản 1 chưa có số liệu tháng
+  function norm(snap) {
+    if (!snap || snap.v === 2) return snap;
+    if (snap.v !== 1) return null;
+    const P = periods(new Date(snap.at || Date.now()));
+    return { v: 2, cls: snap.cls, at: snap.at, ws: snap.ws, ms: P.month, ys: P.year, yl: P.yl, ml: P.ml, n: snap.n, old: true, R: (snap.R || []).map(r => [r[0], r[1], r[2], r[3], r[4], 0, r[5], r[6] || 0, 0]) };
   }
   // vị trí theo kiểu thi đấu: bằng điểm thì cùng hạng
   function ranked(snap, mode) {
-    const val = r => mode === 'week' ? r[4] : r[3];
-    const L = snap.R.filter(r => mode !== 'week' || r[4] > 0).slice().sort((a, b) => val(b) - val(a) || (mode === 'week' ? b[3] - a[3] : b[5] - a[5]));
-    return L.map(r => ({ name: r[0], h: r[1], no: r[2], stars: r[3], gain: r[4], passed: r[5], week: r[6], v: val(r), rank: 1 + L.filter(x => val(x) > val(r)).length }));
+    snap = norm(snap); if (!snap) return [];
+    const rows = snap.R.map(r => ({ name: r[0], h: r[1], no: r[2], Y: r[3], W: r[4], M: r[5], passed: r[6], pw: r[7], pm: r[8] }));
+    const L = top(rows, mode), val = r => mode === 'week' ? r.W : mode === 'month' ? r.M : r.Y;
+    return L.map(r => ({ ...r, stars: r.Y, v: val(r), rank: 1 + L.filter(x => val(x) > val(r)).length }));
   }
   function findMe(list, name, no) { const h = hashName(name); return list.find(r => r.h === h) || (no != null ? list.find(r => r.no === +no) : null) || null; }
-  return { publish, fetch, snapshot, ranked, findMe, newKey, hashName, fold };
+  return { publish, fetch, snapshot, ranked, findMe, newKey, hashName, fold, periods, norm, MODES };
 })();
 </script>
 <script>/* ===== Hình động (Noto Emoji Animation của Google, CC BY 4.0) phát bằng lottie-web; khi chưa tải xong hoặc mất mạng thì hiện emoji thường ===== */
@@ -1731,26 +1753,38 @@ bindFix($('#mbox'), () => (QED && !ED) ? QED.flatMap(q => q.qs) : null, full => 
 // ---------- bảng xếp hạng ----------
 const weekStart = () => { const d = new Date(); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function rankData(C) {
-  const ws = weekStart(), all = STORE.stats(C.id), before = STORE.stats(C.id, s => (s.date || '') < ws);
+  const P = BXH.periods(), all = STORE.stats(C.id);
+  const bef = { W: STORE.stats(C.id, s => (s.date || '') < P.week), M: STORE.stats(C.id, s => (s.date || '') < P.month), Y: STORE.stats(C.id, s => (s.date || '') < P.year) };
   return C.students.map(s => {
-    let stars = 0, passed = 0, sb = 0, sum = 0, n = 0, week = 0;
-    for (const [l, e] of all) { const r = e.st[s.no]; if (!r) continue; stars += STORE.stars(r.best); if (r.best >= 0.5) passed++; sum += r.best; n++; if ((r.last || '') >= ws) week++; const b = before.get(l); const rb = b && b.st[s.no]; sb += rb ? STORE.stars(rb.best) : 0; }
-    return { s, stars, passed, avg: n ? sum / n : 0, gain: stars - sb, week, played: n };
+    let stars = 0, passed = 0, sum = 0, n = 0, pw = 0, pm = 0; const sb = { W: 0, M: 0, Y: 0 };
+    for (const [l, e] of all) {
+      const r = e.st[s.no]; if (!r) continue; stars += STORE.stars(r.best); if (r.best >= 0.5) passed++; sum += r.best; n++;
+      if ((r.last || '') >= P.week) pw++; if ((r.last || '') >= P.month) pm++;
+      for (const k of ['W', 'M', 'Y']) { const b = bef[k].get(l); const rb = b && b.st[s.no]; sb[k] += rb ? STORE.stars(rb.best) : 0; }
+    }
+    return { s, stars, passed, avg: n ? sum / n : 0, W: stars - sb.W, M: stars - sb.M, Y: stars - sb.Y, pw, pm, played: n, gain: stars - sb.W, week: pw };
   });
 }
-const MEDAL = ['#ffd25e', '#d9e2e0', '#e0995e'];
+const RK = { week: ['Tuần này', 'W', 'pw'], month: ['Tháng này', 'M', 'pm'], year: ['Năm học', 'Y', 'passed'] };
+const fmtD = d => d.split('-').reverse().slice(0, 2).join('/');
 function renderRank(C) {
-  const R = rankData(C); const mode = S.rankMode || 'all';
-  const list = R.filter(x => mode === 'week' ? x.gain > 0 || x.week > 0 : x.played > 0).sort(mode === 'week' ? (a, b) => b.gain - a.gain || b.week - a.week || b.stars - a.stars : (a, b) => b.stars - a.stars || b.passed - a.passed || b.avg - a.avg);
+  const R = rankData(C), P = BXH.periods(); let mode = S.rankMode; if (!RK[mode]) mode = 'week';
+  const [, K, PK] = RK[mode], v = x => x[K], pl = x => x[PK];
+  const list = R.filter(x => v(x) > 0 || (mode !== 'year' && pl(x) > 0)).sort((a, b) => v(b) - v(a) || pl(b) - pl(a) || b.Y - a.Y || b.avg - a.avg);
   const shown = S.rankAll ? list : list.slice(0, 10);
-  const val = x => mode === 'week' ? `+${x.gain}` : x.stars;
-  const pod = [1, 0, 2].map(i => shown[i] ? `<div class="rpod p${i + 1}">${i === 0 ? `<span class="rcrown">${EM('crown', 44)}</span>` : ''}<div class="rmed2">${EM(['gold', 'silver', 'bronze'][i], i === 0 ? 72 : 60)}</div><b>${esc(shown[i].s.name)}</b><span>${STAR(true)} ${val(shown[i])}</span><div class="rstand"></div></div>` : '<div></div>').join('');
-  const prog = R.filter(x => x.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
-  $('#mapBody').innerHTML = `<div class="row" style="margin-bottom:10px"><button class="chip" data-rk="all" aria-pressed="${mode === 'all'}">Cả học kì</button><button class="chip" data-rk="week" aria-pressed="${mode === 'week'}">Tuần này</button><span style="flex:1"></span><button class="btn sm" id="rkAll">${S.rankAll ? 'Chỉ hiện 10 bạn đầu' : 'Hiện cả lớp'}</button><button class="btn sm" id="rkShare">Cho học sinh xem</button><button class="btn sm gold" id="rkTV">Chiếu lên TV</button></div>
-    <div class="rank" id="rankBox"><h3 class="rtitle">${EM('trophy', 40)} Bảng vàng lớp ${esc(C.name)} <small>${mode === 'week' ? 'Sao giành thêm trong tuần này (từ thứ Hai)' : 'Tổng số sao ở tất cả các bài'}</small></h3>
-    ${list.length ? `<div class="rpodium">${pod}</div><ol class="rlist" start="4">${shown.slice(3).map(x => `<li><span class="nm">${esc(x.s.name)}</span><span class="muted">${x.passed} bài</span><b>${STAR(true)} ${val(x)}</b></li>`).join('')}</ol>` : `<p class="muted">Chưa có kết quả ${mode === 'week' ? 'trong tuần này' : 'nào'}. Kết quả có được từ các trận chơi trên lớp và mã kết quả học sinh gửi về.</p>`}
-    ${mode === 'all' && prog.length ? `<div class="rprog"><b>Tiến bộ nhất tuần:</b> ${prog.map(x => `${esc(x.s.name)} <span style="color:var(--gold)">+${x.gain} sao</span>`).join(' · ')}</div>` : ''}</div>
-    <p class="note">Sao của mỗi bài tính theo lần làm tốt nhất: từ 50% được 1 sao, 70% được 2 sao, 90% được 3 sao. Bảng chỉ hiện những bạn đã có kết quả; mặc định hiện 10 bạn đầu để khen thưởng, không nêu tên các bạn cuối bảng.<br>${EMO.CREDIT}</p>`;
+  const val = x => mode === 'year' ? v(x) : `+${v(x)}`;
+  const rk = x => 1 + list.filter(y => v(y) > v(x)).length;
+  const pod = [1, 0, 2].map(i => shown[i] ? `<div class="rpod p${i + 1}">${rk(shown[i]) === 1 ? `<span class="rcrown">${EM('crown', 44)}</span>` : ''}<div class="rmed2">${EM(['gold', 'silver', 'bronze'][Math.min(2, rk(shown[i]) - 1)], i === 0 ? 72 : 60)}</div><b>${esc(shown[i].s.name)}</b><span>${STAR(true)} ${val(shown[i])}</span><div class="rstand"></div></div>` : '<div></div>').join('');
+  const best = k => R.filter(x => x[k] > 0).sort((a, b) => b[k] - a[k]).slice(0, 3);
+  const sub = { week: `Sao giành thêm trong tuần này (từ thứ Hai ${fmtD(P.week)})`, month: `Sao giành thêm trong tháng ${P.ml}`, year: `Tổng sao trong năm học ${P.yl} (từ 01/08)` }[mode];
+  const empty = { week: 'trong tuần này', month: 'trong tháng này', year: 'trong năm học này' }[mode];
+  const pw = best('W'), pm = best('M');
+  $('#mapBody').innerHTML = `<div class="row" style="margin-bottom:10px">${Object.entries(RK).map(([k, [t]]) => `<button class="chip" data-rk="${k}" aria-pressed="${mode === k}">${t}</button>`).join('')}<span style="flex:1"></span><button class="btn sm" id="rkAll">${S.rankAll ? 'Chỉ hiện 10 bạn đầu' : 'Hiện cả lớp'}</button><button class="btn sm" id="rkShare">Cho học sinh xem</button><button class="btn sm gold" id="rkTV">Chiếu lên TV</button></div>
+    <div class="rank" id="rankBox"><h3 class="rtitle">${EM('trophy', 40)} Bảng vàng ${RK[mode][0].toLowerCase()} · lớp ${esc(C.name)} <small>${sub}</small></h3>
+    ${list.length ? `<div class="rpodium">${pod}</div><ol class="rlist" start="4">${shown.slice(3).map(x => `<li><span class="nm">${esc(x.s.name)}</span><span class="muted">${mode === 'year' ? x.passed + ' bài đạt' : pl(x) + ' bài đã làm'}</span><b>${STAR(true)} ${val(x)}</b></li>`).join('')}</ol>` : `<p class="muted">Chưa có kết quả ${empty}. Kết quả có được từ các trận chơi trên lớp và mã kết quả học sinh gửi về.</p>`}
+    ${mode !== 'week' && pw.length ? `<div class="rprog"><b>Tiến bộ nhất tuần:</b> ${pw.map(x => `${esc(x.s.name)} <span style="color:var(--gold)">+${x.W} sao</span>`).join(' · ')}</div>` : ''}
+    ${mode === 'year' && pm.length ? `<div class="rprog"><b>Tiến bộ nhất tháng ${P.ml}:</b> ${pm.map(x => `${esc(x.s.name)} <span style="color:var(--gold)">+${x.M} sao</span>`).join(' · ')}</div>` : ''}</div>
+    <p class="note">Sao của mỗi bài tính theo lần làm tốt nhất: từ 50% được 1 sao, 70% được 2 sao, 90% được 3 sao. Bảng tuần và tháng tính số sao giành thêm trong kì (làm bài mới hoặc làm lại tốt hơn); bảng năm học tính từ 01/08. Bảng chỉ hiện những bạn đã có kết quả; mặc định hiện 10 bạn đầu để khen thưởng, không nêu tên các bạn cuối bảng.<br>${EMO.CREDIT}</p>`;
 }
 $('#v-map').addEventListener('click', e => {
   const k = e.target.closest('[data-rk]'); if (k) { S.rankMode = k.dataset.rk; persist(); renderMap(); }
@@ -1760,7 +1794,7 @@ $('#v-map').addEventListener('click', e => {
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('tvrank'); });
 // --- học sinh tự xem bảng xếp hạng: link/QR một lần, sau đó trò chơi tự tải bảng mới ---
-const rankSnap = C => BXH.snapshot(C.name, rankData(C).map(x => ({ name: x.s.name, no: x.s.no, stars: x.stars, gain: x.gain, passed: x.passed, played: x.played, week: x.week })), weekStart());
+const rankSnap = C => BXH.snapshot(C.name, rankData(C).map(x => ({ name: x.s.name, no: x.s.no, Y: x.Y, W: x.W, M: x.M, passed: x.passed, played: x.played, pw: x.pw, pm: x.pm })), BXH.periods());
 const hhmm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ngày ${d.getDate()}/${d.getMonth() + 1}`; };
 async function pushRank(C, quiet) {
   if (!C || !C.bxhKey) return 0;
@@ -1782,7 +1816,7 @@ async function openShareRank(fresh) {
       <input class="inp" id="shUrl" readonly value="${esc(url)}" style="font-size:13px">
       <div class="row" style="margin-top:8px"><button class="btn gold" id="shCopy">Sao chép link</button>${navigator.share ? '<button class="btn" id="shSend">Gửi qua Zalo…</button>' : ''}<button class="btn" id="shPush">Cập nhật ngay</button></div>
       <p class="note" id="shStat">${shareStat(C)}</p>
-      <p class="note">Trên điện thoại, học sinh chỉ thấy tên <b>10 bạn dẫn đầu</b> (cả học kì và trong tuần) cùng vị trí của <b>chính mình</b>; tên các bạn khác không hiện. Bảng gửi qua mạng được mã hoá, chỉ ai có link mới đọc được.</p>
+      <p class="note">Trên điện thoại, học sinh xem được bảng <b>tuần, tháng và năm học</b>; mỗi bảng chỉ hiện tên <b>10 bạn dẫn đầu</b> cùng vị trí của <b>chính mình</b>; tên các bạn khác không hiện. Bảng gửi qua mạng được mã hoá, chỉ ai có link mới đọc được.</p>
       <button class="btn sm" id="shNew" style="margin-top:4px">Tạo link mới (link cũ ngừng cập nhật)</button>
     </div></div><div class="row" style="margin-top:12px"><button class="btn" data-close>Đóng</button></div>`);
   try { const qr = qrcode(0, 'L'); qr.addData(url.length > 1300 ? url.replace(/\.[^.]*$/, '') : url); qr.make(); $('#shQr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { $('#shQr').innerHTML = '<p class="note">Link quá dài để tạo mã QR, hãy gửi link.</p>'; }
